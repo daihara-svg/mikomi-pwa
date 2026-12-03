@@ -351,7 +351,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 
   <section id="v-log" class="view" hidden>
     <div class="panel">
-      <div class="ph"><h2>この1週間の架電数</h2><span class="note" id="week-src">Zoomの架電数（KPIシートの日別実績）</span></div>
+      <div class="ph"><h2 id="week-h">直近の架電数</h2><span class="note" id="week-src">Zoomの架電数（KPIシートの日別実績）</span></div>
       <div class="bars" id="bars"></div>
     </div>
     <div class="panel">
@@ -561,7 +561,7 @@ function rDeals(){
 }
 function rLog(){
   var wk=(B.week||[]).slice(-7);
-  var kpi=wk.some(function(w){return w.source==='kpi'});$('#week-src').textContent=kpi?'Zoomの架電数（KPIシートの日別実績）':'アプリで記録した件数';
+  var kpi=wk.some(function(w){return w.source==='kpi'});$('#week-src').textContent=kpi?'Zoomの架電数（KPIシートの日別実績）':'アプリで記録した件数';$('#week-h').textContent=kpi?'直近5営業日の架電数':'この1週間の架電数';
   var vals=wk.map(function(w){return kpi?(w.count||0):(w.date===TODAY?liveLog().length:(w.count||0))});
   var mx=Math.max.apply(null,vals.concat([1]));
   $('#bars').innerHTML=wk.length?wk.map(function(w,i){
