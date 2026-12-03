@@ -445,7 +445,7 @@ function fetched(s){
 
 /* ---------- 状態 ---------- */
 var B=null;            // getBootstrap の返り値
-var listState={area:'すべて',status:'すべて',q:'',items:[],total:0,loading:false,seq:0};
+var listState={area:'すべて',status:'未架電',q:'',items:[],total:0,loading:false,seq:0};
 var dseg='すべて';
 var lastUndo=null;     // {logId,name}
 var doneKeys={};       // 今日記録した会社（key）
@@ -1146,7 +1146,7 @@ function start(r){
   doneKeys={};
   var names={};liveLog().forEach(function(l){names[l.name]=1});
   (B.todayCalls||[]).forEach(function(p){if(names[p.name])doneKeys[p.key]=true});
-  listState={area:'すべて',status:'すべて',q:'',items:[],total:0,loading:false,seq:listState.seq+1};listLoaded=false;$('#q').value='';
+  listState={area:'すべて',status:'未架電',q:'',items:[],total:0,loading:false,seq:listState.seq+1};listLoaded=false;$('#q').value='';
   var who=/^demo@/.test(r.me||'')?'みなさん':'みなさん';
   $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+'<br>'+who+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
