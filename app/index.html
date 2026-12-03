@@ -297,7 +297,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .pin{border:2px solid var(--pink);border-radius:14px;padding:8px 12px;font-size:18px;background:var(--bg);min-height:44px;width:min(100%,220px)}
 [hidden]{display:none!important}
 @media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
-@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *):not(.licon *){animation:none!important;transition:none!important}}
 .cpy{margin-left:6px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;vertical-align:middle}.cpy.ok{background:var(--mint);color:var(--mint-ink)}
 .qd.wd{margin-top:8px}
 .gauge{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 auto 6px}
@@ -409,6 +409,19 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .g-sit .seat{animation:none!important;bottom:22px!important}
 .g-sit .seat>svg{transform:scaleY(.9);transform-origin:50% 100%}
 .l-nap .pet svg{transform:rotate(-14deg) translateY(4%) scaleY(.92)}
+.licon{position:absolute;left:0;transform:translateX(-50%);pointer-events:none;z-index:6;line-height:1}
+.licon.nose{transform:none}
+.licon.nose .bubl{width:22px;height:22px;display:block;transform-origin:0 100%;animation:lnose 1.6s ease-in-out infinite}
+@keyframes lnose{0%,100%{transform:scale(.35)}60%{transform:scale(1)}}
+.licon.notes{font-size:18px;font-weight:800;color:#ff5c9a;display:flex;gap:4px}
+.licon.notes span{display:inline-block;animation:lnote 1.4s ease-in-out infinite}
+.licon.notes .note2{color:#5bc8ff;animation-delay:.5s}
+@keyframes lnote{0%{transform:translateY(4px);opacity:0}30%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
+.licon.fire svg{display:block;transform-origin:50% 100%;animation:lfire .35s ease-in-out infinite alternate}
+@keyframes lfire{from{transform:scale(1,1)}to{transform:scale(1.1,.9)}}
+.l-sit,.l-sit .facing{animation-play-state:paused!important}
+.l-sit .pet svg{transform:scaleY(.88);transform-origin:50% 100%}
+.l-hop .pet svg{animation:ljump .7s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -1985,8 +1998,20 @@ function lifeTick(){
   if(!ws.length)return;
   if(host.id==='pets-stage'&&ws.length>=2&&Math.random()<0.35&&!host.querySelector('.party')){lifeSit(host,ws);return}
   var w=ws[Math.floor(Math.random()*ws.length)];
-  w.classList.add('lbusy','l-nap');
-  setTimeout(function(){w.classList.remove('lbusy','l-nap')},9000);
+  var act=['sit','nap','music','fire'][Math.floor(Math.random()*4)],ms=act==='nap'?9000:act==='sit'?8000:4500;
+  w.classList.add('lbusy','l-'+(act==='music'||act==='fire'?'hop':act));
+  if(act==='nap')lifeIcon(w,'<svg class="bubl" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#cfeeff" fill-opacity=".75" stroke="#7fb0e0" stroke-width="1.5"/><circle cx="10" cy="10" r="3" fill="#fff"/></svg>',ms,'nose');
+  if(act==='music')lifeIcon(w,'<span class="note1">♪</span><span class="note2">♫</span>',ms,'notes');
+  if(act==='fire')lifeIcon(w,'<svg viewBox="0 0 24 30" width="22" height="28"><path d="M12 2q6 8 6 14a6 6 0 0 1-12 0q0-4 3-7q0 4 3 5q-2-6 0-12z" fill="#ff7a2e" stroke="#c9402a" stroke-width="1.5"/><path d="M12 16q3 3 3 6a3 3 0 0 1-6 0q0-3 3-6z" fill="#ffd23f"/></svg>',ms,'fire');
+  setTimeout(function(){w.classList.remove('lbusy','l-sit','l-nap','l-hop')},ms);
+}
+/* 頭の上・顔の横に出る小さなマーク（言葉は出さない） */
+function lifeIcon(w,html,ms,cls){
+  var b=document.createElement('span');b.className='licon '+cls;b.innerHTML=html;
+  var sz=lifeSize(w),inField=!!w.getAttribute('data-sz');
+  b.style.bottom=(cls==='nose'?sz*(inField?0.55:0.45):sz+(inField?8:4))+'px';
+  if(cls==='nose')b.style.left=(sz*0.28)+'px';
+  w.appendChild(b);setTimeout(function(){b.remove()},ms);
 }
 /* 2匹がとなりで座る */
 function lifeSit(host,ws){
