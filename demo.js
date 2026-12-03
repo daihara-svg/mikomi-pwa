@@ -78,7 +78,9 @@
       var k = m.calls + ':' + m.apo; if (k !== pv) { rk = i + 1; pv = k; } m.rank = rk;
       m.cum = m._t + m.calls; m.pace = 300; delete m._t;
       var ss = Math.min(6, Math.floor(m.cum * 6 / 1100)), nx = ss < 6 ? Math.ceil(1100 * (ss + 1) / 6) : null;
-      m.pet = { stage: ss, stageName: STAGES[ss][0], level: Math.floor(m.cum / 10) + 1, total: m.cum, max: 1100, toNext: nx ? nx - m.cum : 0, nextName: ss < 6 ? STAGES[ss + 1][0] : null, progress: 0.5, ate: 0 };
+      var brs = [['wing', 'つばさ', '1日150件以上の日がある（爆発力）'], ['arm', 'うで', '毎日80件以上をキープ（コツコツ）'], ['head', 'でかがお', '直近の日が平均を上回っている（伸び盛り）'], ['basic', 'まるまる', 'まんべんなく育っている']];
+      var br = ss < 2 ? brs[3] : brs[i % 4];
+      m.pet = { branch: br[0], branchName: br[1], branchWhy: br[2], stage: ss, stageName: STAGES[ss][0], level: Math.floor(m.cum / 10) + 1, total: m.cum, max: 1100, toNext: nx ? nx - m.cum : 0, nextName: ss < 6 ? STAGES[ss + 1][0] : null, progress: 0.5, ate: 0 };
     });
     var tm = {};
     mem.forEach(function (m) { var t = tm[m.team] || (tm[m.team] = { team: m.team, calls: 0, apo: 0, members: 0, active: 0 }); t.calls += m.calls; t.apo += m.apo; t.members++; if (m.calls > 0) t.active++; });
