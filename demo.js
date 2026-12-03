@@ -38,7 +38,7 @@
       result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1) };
   });
   var logs = [], seq = 0;
-  var GACHA = [[5, '伝説のごちそう', 0.03, ['おすし（まぐろ）', 'メロン']], [4, 'ごちそう', 0.12, ['ハンバーガー', 'ショートケーキ']], [3, 'ちょっといいごはん', 0.25, ['カレーライス', 'ラーメン']], [2, 'ふつうのごはん', 0.35, ['おにぎり', 'うどん']], [1, 'かるいおやつ', 0.25, ['だんご', 'りんご']]];
+  var GACHA = [[5, '伝説のごちそう', 0.03, ['おすし（まぐろ）', 'メロン']], [4, 'ごちそう', 0.12, ['ハンバーガー', 'ショートケーキ']], [3, 'ちょっといいごはん', 0.25, ['カレーライス', 'ラーメン']], [2, 'ふつうのごはん', 0.35, ['おにぎり', 'うどん']], [1, 'はずれ', 0.25, ['うんこ']]];
   function demoGacha() { var r = Math.random(), a = 0; for (var i = 0; i < GACHA.length; i++) { a += GACHA[i][2]; if (r < a) break; } var g = GACHA[Math.min(i, 4)]; return { tier: g[0], tierName: g[1], food: g[3][Math.floor(Math.random() * g[3].length)], stars: g[0] }; }
   var zoomCalls = 37;
   var pet = { total: 642, hist: [] };

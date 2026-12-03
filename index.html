@@ -1099,7 +1099,7 @@ function showGacha(g){
   var el=document.createElement('div');el.className='gacha';
   el.innerHTML='<svg class="cap" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff"/><path d="M6 50a44 44 0 0 1 88 0z" fill="'+colors[g.tier]+'"/><circle cx="50" cy="50" r="44" fill="none" stroke="#3d1730" stroke-width="4"/><line x1="6" y1="50" x2="94" y2="50" stroke="#3d1730" stroke-width="4"/><circle cx="50" cy="50" r="9" fill="#fff" stroke="#3d1730" stroke-width="4"/></svg>'+
     '<div class="res">'+(g.tier===5?'<div class="ur">超激レア！</div>':'')+'<div class="st">'+'★'.repeat(g.tier)+'<span style="opacity:.3">'+'★'.repeat(5-g.tier)+'</span></div>'+
-    '<div class="tn">'+esc(g.tierName)+'</div><div class="fd">'+esc(g.food)+'</div><div>をゲット！ もぐもぐ</div><div class="tap">タップで閉じる</div></div>';
+    '<div class="tn">'+esc(g.tierName)+'</div><div class="fd">'+esc(g.food)+'</div><div>'+(g.tier===1?'…でした。つぎは当たる！':'をゲット！ もぐもぐ')+'</div><div class="tap">タップで閉じる</div></div>';
   document.body.appendChild(el);
   setTimeout(function(){el.classList.add('open');if(g.tier>=5){sparkleScreen(90);party()}else if(g.tier>=4){sparkleScreen(30)}},1200);
   el.onclick=function(){if(el.classList.contains('open'))el.remove()};
