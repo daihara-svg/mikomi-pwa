@@ -274,6 +274,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .gacha .tap{font-size:13px;opacity:.85;margin-top:8px}
 .spark{position:fixed;z-index:31;width:10px;height:10px;pointer-events:none;background:radial-gradient(circle,#fff 0 30%,var(--honey) 31% 60%,transparent 61%);animation:spark 1.6s ease-out forwards}
 @keyframes spark{0%{transform:scale(0) rotate(0)}40%{transform:scale(1.6) rotate(90deg)}100%{transform:scale(0) rotate(180deg);opacity:0}}
+.seg.rkm{margin:-4px 0 10px}
 </style>
 </head>
 <body>
@@ -354,10 +355,12 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
     </div>
     <div class="panel">
       <div class="ph"><h2 id="pr-title">期間の累計ランキング</h2><span class="note" id="pr-at"></span></div>
+      <div class="seg rkm" id="pr-seg"></div>
       <div id="pr-body"></div>
     </div>
     <div class="panel">
       <div class="ph"><h2>今日の部内ランキング</h2><span class="note" id="rk-at"></span></div>
+      <div class="seg rkm" id="rk-seg"></div>
       <div id="rk-body"></div>
     </div>
     <div class="panel">
@@ -963,6 +966,13 @@ function rankRows(list,key,rankKey,sub){
       (m.pet&&m.pet.stageName?'<span class="note">'+esc(m.pet.stageName)+' Lv.'+esc(m.pet.level!=null?m.pet.level:1)+'</span>':'')+'</span></span>'+
       '<span class="num"><b>'+esc(Number(v).toLocaleString('ja-JP'))+'</b>件<span>'+sub(m)+'</span></span></li>'}).join('')+'</ol>';
 }
+var rkMode='架電';
+/* field の多い順（同数は tie の多い順）に並べ、同じ値は同じ順位（_r） */
+function rankBy(list,field,tie){
+  var a=list.slice().sort(function(x,y){return((+y[field]||0)-(+x[field]||0))||((+y[tie]||0)-(+x[tie]||0))}),rk=0,prev=null;
+  return a.map(function(m,i){var v=+m[field]||0,o=Object.assign({},m);if(v!==prev){rk=i+1;prev=v}o._r=rk;return o});
+}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-rkm]');if(t){rkMode=t.dataset.rkm;rRank()}});
 function rRank(){
   var r=B&&B.goals&&B.goals.ranking;
   if(!r){$('#rk-at').textContent='';$('#pr-at').textContent='';$('#rk-body').innerHTML=empty('ランキングは準備中です','集計のデータがそろうと表示されます');$('#pr-body').innerHTML='';$('#tm-body').innerHTML='';$('#tm-seg').innerHTML='';$('#pets-body').innerHTML='';return}
@@ -971,11 +981,15 @@ function rRank(){
   $('#pr-title').textContent=pd&&pd.half?'月の'+pd.half+'の累計ランキング':'期間の累計ランキング';
   $('#pr-at').textContent=pd?(pd.label||'')+(pd.bizDays?'　営業日 '+(pd.elapsedBizDays!=null?pd.elapsedBizDays+'／':'')+pd.bizDays+'日':''):'';
   var ms=r.members||[],pms=r.periodMembers||[];
+  var segH=['架電','アポ'].map(function(k){return'<button data-rkm="'+k+'" class="'+(k===rkMode?'on':'')+'">'+k+'</button>'}).join('');
+  $('#pr-seg').innerHTML=segH;$('#rk-seg').innerHTML=segH;
   // 期間の累計
   if(r.error&&!pms.length||!pms.length){$('#pr-body').innerHTML=empty('集計前です','期間の累計は、KPIシートの日別実績と今日のZoomの件数から作ります')}
+  else if(rkMode==='アポ')$('#pr-body').innerHTML=rankRows(rankBy(pms,'apoCum','cum'),'apoCum','_r',function(m){return'架電 '+esc(m.cum||0)+'件・今日のアポ '+esc(m.apo||0)+'件'});
   else $('#pr-body').innerHTML=rankRows(pms,'cum','cumRank',function(m){return'今日 '+esc(m.calls||0)+'件'});
   // 今日
   if(r.error||!ms.length)$('#rk-body').innerHTML=empty('集計前です','今日のZoomの架電数がまだ集計されていません。30分ごとに更新されます');
+  else if(rkMode==='アポ')$('#rk-body').innerHTML=rankRows(rankBy(ms,'apo','calls'),'apo','_r',function(m){return'架電 '+esc(m.calls||0)+'件'});
   else $('#rk-body').innerHTML=rankRows(ms,'calls','rank',function(m){return'アポ '+esc(m.apo||0)+'件'});
   // チーム戦（期間／今日）
   var hasP=(r.periodTeams||[]).length>=2;

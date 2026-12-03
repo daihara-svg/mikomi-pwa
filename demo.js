@@ -78,7 +78,7 @@
     var rk = 0, pv = null;
     mem.forEach(function (m, i) {
       var k = m.calls + ':' + m.apo; if (k !== pv) { rk = i + 1; pv = k; } m.rank = rk;
-      m.cum = m._t + m.calls; m.pace = 300; delete m._t;
+      m.cum = m._t + m.calls; m.pace = 300; m.apoCum = ({ 'デモ太郎': 3, 'デモ花子': 5, 'デモ次郎': 0, 'デモ三郎': 1 })[m.name] || c.apo; delete m._t;
       var ss = Math.min(6, Math.floor(m.cum * 6 / 1100)), nx = ss < 6 ? Math.ceil(1100 * (ss + 1) / 6) : null;
       var brs = [['wing', 'つばさ', '1日150件以上の日がある（爆発力）'], ['arm', 'うで', '毎日80件以上をキープ（コツコツ）'], ['head', 'でかがお', '直近の日が平均を上回っている（伸び盛り）'], ['basic', 'まるまる', 'まんべんなく育っている']];
       var br = ss < 2 ? brs[3] : brs[i % 4];
