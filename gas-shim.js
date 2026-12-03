@@ -51,7 +51,16 @@
   }
   function dropToken() { token = null; exp = 0; try { sessionStorage.removeItem(KEY); } catch (e) {} }
 
+  var DEMO = /[?&]demo\b/.test(location.search) || !CFG.clientId;
   function callApi(fn, arg, retried) {
+    if (DEMO) {
+      return new Promise(function (res) {
+        setTimeout(function () {
+          var f = window.MIKOMI_DEMO_API && window.MIKOMI_DEMO_API[fn];
+          res(f ? JSON.parse(JSON.stringify(f(arg === undefined ? null : arg))) : { ok: false, code: 'ERROR', message: 'デモにない関数です' });
+        }, 250);
+      });
+    }
     return getToken().then(function (t) {
       return fetch(CFG.apiUrl, {
         method: 'POST', redirect: 'follow',

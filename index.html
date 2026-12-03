@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
+<script src="demo.js"></script>
 <script src="gas-shim.js"></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})}</script>
 
@@ -874,13 +875,13 @@ function reload(){
   $('#app').hidden=true;
   call('getBootstrap').then(start).catch(function(e){
     var m=errMsg(e);
-    if(/権限/.test(m))showState('権限がありません','このアプリは二階堂さん・相原さんのアカウントでのみ使えます。graham.co.jp のアカウントでログインしているか確認してください。',false);
+    if(/権限/.test(m))showState('権限がありません','このアプリは許可されたアカウントでのみ使えます。graham.co.jp のアカウントでログインしているか確認してください。',false);
     else showState('読み込めませんでした',m,true);
   });
 }
 function start(r){
   if(!r||r.ok===false){
-    if(r&&r.code==='FORBIDDEN')showState('権限がありません','このアプリは二階堂さん・相原さんのアカウントでのみ使えます。graham.co.jp のアカウントでログインしているか確認してください。',false);
+    if(r&&r.code==='FORBIDDEN')showState('権限がありません','このアプリは許可されたアカウントでのみ使えます。graham.co.jp のアカウントでログインしているか確認してください。',false);
     else showState('読み込めませんでした',failMsg(r),true);
     return;
   }
@@ -890,7 +891,7 @@ function start(r){
   var names={};liveLog().forEach(function(l){names[l.name]=1});
   (B.todayCalls||[]).forEach(function(p){if(names[p.name])doneKeys[p.key]=true});
   listState={area:'すべて',status:'すべて',q:'',items:[],total:0,loading:false,seq:listState.seq+1};listLoaded=false;$('#q').value='';
-  var who=/^daihara@/i.test(r.me||'')?'相原さん':'二階堂さん';
+  var who=/^demo@/.test(r.me||'')?'みなさん':'みなさん';
   $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+'<br>'+who+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
   $('#boot').hidden=true;$('#app').hidden=false;
