@@ -219,7 +219,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .hist14l{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;font-size:11px;color:var(--sub);text-align:center}
 [hidden]{display:none!important}
 @media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *){animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -785,7 +785,6 @@ function applyGoals(g){
 function runFeed(){
   if(petBusy||petPending<=0||curView!=='pet')return;
   var n=petPending;petPending=0;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast(n+'件もぐもぐしました',{});return}
   petBusy=true;
   var shown=Math.min(n,12),i=0;
   var stage=$('#pet-stage'),walker=$('#pet-walker'),pet=$('#pet');
