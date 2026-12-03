@@ -50,6 +50,7 @@
   }
   var STAGES = [['たまご', 0], ['ベビー', 100], ['こども', 300], ['ヤング', 700], ['おとな', 1500], ['ヌシ', 3000], ['レジェンド', 6000]];
   var flagged = {};
+  var petName = 'Gぱっち';
   function goals(ate) {
     var c = counts(), calls = zoomCalls + c.calls;
     var total = pet.total + calls, s = 0;
@@ -80,7 +81,7 @@
     var teams = Object.keys(tm).map(function (k) { var t = tm[k]; t.perHead = t.active ? Math.round(t.calls / t.active * 10) / 10 : 0; return t; }).sort(function (a, b) { return b.perHead - a.perHead; });
     return {
       ranking: { checkedAt: hm(), error: null, members: mem, teams: teams },
-      pet: { name: 'Gぱっち', stage: s, stageName: STAGES[s][0], level: Math.floor(total / 10) + 1, total: total, today: calls,
+      pet: { name: petName, stage: s, stageName: STAGES[s][0], level: Math.floor(total / 10) + 1, total: total, today: calls,
         nextName: nx ? nx[0] : null, toNext: nx ? nx[1] - total : 0, progress: nx ? (total - STAGES[s][1]) / (nx[1] - STAGES[s][1]) : 1,
         ate: ate || 0, lastFedAt: new Date(lastFed).toTimeString().slice(0, 5), idleMin: idle, mood: mood,
         history: pet.hist.concat([{ date: today, count: calls }]) },
@@ -127,6 +128,11 @@
       if (later) return { ok: false, code: 'CONFLICT' };
       var i = P.findIndex(function (x) { return x.key === l._key; }); P[i] = l._prev; l.undone = true;
       return { ok: true, prospect: P[i], goals: goals(0) };
+    },
+    setPetName: function (n) {
+      n = String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
+      if (!n) return { ok: false, code: 'ERROR', message: '名前を入れてください（12文字まで）' };
+      petName = n; return { ok: true, name: n };
     },
     updateDeal: function (r) {
       var d = D.filter(function (x) { return x.row === r.row; })[0]; if (!d) return { ok: false, code: 'MOVED' };
