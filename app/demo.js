@@ -65,7 +65,21 @@
     var reached = []; for (var m = 50; m <= calls; m += 50) reached.push(m);
     var newClears = items.filter(function (it) { if (!it.cleared || flagged[it.type]) return false; flagged[it.type] = 1; return true; });
     var newMs = reached.filter(function (m) { if (flagged['m' + m]) return false; flagged['m' + m] = 1; return true; });
+    var others = [['デモ太郎', '3課', 88, 1, 920], ['デモ花子', '3課', 64, 0, 410], ['デモ次郎', '3課', 0, 0, 150], ['デモ三郎', '4課', 71, 0, 260]];
+    var mem = others.map(function (o) { return { name: o[0], team: o[1], calls: o[2], apo: o[3], isMe: false, _t: o[4] + o[2] }; })
+      .concat([{ name: 'あなた', team: '4課', calls: calls, apo: c.apo, isMe: true, _t: total }]);
+    mem.sort(function (a, b) { return (b.calls - a.calls) || (b.apo - a.apo); });
+    var rk = 0, pv = null;
+    mem.forEach(function (m, i) {
+      var k = m.calls + ':' + m.apo; if (k !== pv) { rk = i + 1; pv = k; } m.rank = rk;
+      var ss = 0; while (ss + 1 < STAGES.length && m._t >= STAGES[ss + 1][1]) ss++;
+      m.pet = { stage: ss, stageName: STAGES[ss][0], level: Math.floor(m._t / 10) + 1, total: m._t, ate: 0 }; delete m._t;
+    });
+    var tm = {};
+    mem.forEach(function (m) { var t = tm[m.team] || (tm[m.team] = { team: m.team, calls: 0, apo: 0, members: 0, active: 0 }); t.calls += m.calls; t.apo += m.apo; t.members++; if (m.calls > 0) t.active++; });
+    var teams = Object.keys(tm).map(function (k) { var t = tm[k]; t.perHead = t.active ? Math.round(t.calls / t.active * 10) / 10 : 0; return t; }).sort(function (a, b) { return b.perHead - a.perHead; });
     return {
+      ranking: { checkedAt: hm(), error: null, members: mem, teams: teams },
       pet: { name: 'Gぱっち', stage: s, stageName: STAGES[s][0], level: Math.floor(total / 10) + 1, total: total, today: calls,
         nextName: nx ? nx[0] : null, toNext: nx ? nx[1] - total : 0, progress: nx ? (total - STAGES[s][1]) / (nx[1] - STAGES[s][1]) : 1,
         ate: ate || 0, lastFedAt: new Date(lastFed).toTimeString().slice(0, 5), idleMin: idle, mood: mood,
