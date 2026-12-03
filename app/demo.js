@@ -38,8 +38,10 @@
       result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1) };
   });
   var logs = [], seq = 0;
+  // デモのコレクション（少しだけ集まった状態）
+  var col = { forms: { '0:basic': { n: 1 }, '1:basic': { n: 1 }, '2:arm': { n: 1 }, '3:wing': { n: 1 } }, costumes: { 'コック': { n: 1 }, 'えいぎょうマン': { n: 1 }, 'まほうつかい': { n: 1 } }, foods: { 'おにぎり': { n: 2 }, 'カレーライス': { n: 1 }, 'うんこ': { n: 1 }, 'おすし（まぐろ）（金）': { n: 1 } } };
   var GACHA = [[5, '伝説のごちそう', 0.03, ['おすし（まぐろ）', 'メロン']], [4, 'ごちそう', 0.12, ['ハンバーガー', 'ショートケーキ']], [3, 'ちょっといいごはん', 0.25, ['カレーライス', 'ラーメン']], [2, 'ふつうのごはん', 0.35, ['おにぎり', 'うどん']], [1, 'はずれ', 0.25, ['うんこ']]];
-  function demoGacha() { var r = Math.random(), a = 0; for (var i = 0; i < GACHA.length; i++) { a += GACHA[i][2]; if (r < a) break; } var g = GACHA[Math.min(i, 4)]; return { tier: g[0], tierName: g[1], food: g[3][Math.floor(Math.random() * g[3].length)], stars: g[0], gold: Math.random() < 0.01 }; }
+  function demoGacha() { var r = Math.random(), a = 0; for (var i = 0; i < GACHA.length; i++) { a += GACHA[i][2]; if (r < a) break; } var g = GACHA[Math.min(i, 4)]; var o = { tier: g[0], tierName: g[1], food: g[3][Math.floor(Math.random() * g[3].length)], stars: g[0], gold: Math.random() < 0.01 }; var k = o.food + (o.gold ? '（金）' : ''); o.isNew = !col.foods[k]; col.foods[k] = col.foods[k] || { n: 0 }; col.foods[k].n++; return o; }
   var zoomCalls = 37;
   var pet = { total: 642, hist: [] };
   for (var k = 13; k >= 1; k--) pet.hist.push({ date: addDays(-k), count: 30 + ((k * 17) % 50) });
@@ -143,6 +145,14 @@
       var i = P.findIndex(function (x) { return x.key === l._key; }); P[i] = l._prev; l.undone = true;
       return { ok: true, prospect: P[i], goals: goals(0) };
     },
+    collect: function (r) {
+      r = r || {}; var news = [];
+      var st = Math.max(0, Math.min(6, +r.stage || 0)), br = st >= 2 ? (r.branch || 'basic') : 'basic', fk = st + ':' + br + (r.shiny ? ':shiny' : '');
+      col.forms[fk] ? col.forms[fk].n++ : (col.forms[fk] = { n: 1 }, news.push({ kind: 'forms', key: fk }));
+      if (r.costume) { col.costumes[r.costume] ? col.costumes[r.costume].n++ : (col.costumes[r.costume] = { n: 1 }, news.push({ kind: 'costumes', key: r.costume })); }
+      return { ok: true, collection: col, news: news };
+    },
+    getCollection: function () { return { ok: true, collection: col }; },
     addProspect: function (r) {
       r = r || {}; var cid = String(r.customerId || '').trim();
       if (!cid) return { ok: false, code: 'ERROR', message: '顧客IDを入れてください（英数字）' };

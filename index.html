@@ -32,7 +32,7 @@
 --amber:light-dark(#8a5a00,#ffd877);--amber-bg:light-dark(#fff1c9,#4a3a12);
 --sh:0 6px 20px light-dark(rgba(226,61,127,.12),rgba(0,0,0,.35))}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;padding-bottom:calc(200px + env(safe-area-inset-bottom))}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 button:disabled{cursor:default;opacity:.6}
@@ -336,9 +336,22 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 @keyframes eyuck{from{transform:translateX(calc(-50% - 6px))}to{transform:translateX(calc(-50% + 6px))}}
 .emsg{min-height:1.6em;font-weight:800;font-size:clamp(20px,6vw,28px);color:var(--pink-d)}
 .eatsc .tap{font-size:13px;opacity:.7}
-.goldfood{border-radius:50%;background:radial-gradient(circle,#fff7c2 0 35%,#ffd84a 36% 60%,transparent 62%);filter:drop-shadow(0 0 10px #ffc443) saturate(1.2)}
+.goldfood{filter:drop-shadow(0 0 4px #ffd84a) drop-shadow(0 0 10px #ffc443) saturate(1.2)}
 .gacha svg:not(.cap){width:110px;height:110px}
 .fab2{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 132px);background:#fff;color:var(--pink-d);border:2px solid var(--pink)}
+.zkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.zk{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:6px 4px;display:grid;justify-items:center;gap:2px}
+.zki{width:64px;height:64px;display:grid;place-items:center;overflow:hidden}
+.zki svg{width:64px;height:64px}
+.zkn{font-size:11px;font-weight:700;color:var(--sub);text-align:center;line-height:1.3}
+.zk.unk .zki svg,.zkview.unk .zkbig svg{filter:brightness(0) opacity(.18)}
+.zkview{text-align:center}
+.zkno{font-weight:800;color:var(--pink-d);font-size:13px}
+.zkbig{width:150px;height:150px;margin:4px auto;display:grid;place-items:center}
+.zkbig svg{width:150px;height:150px}
+.zkt{text-align:left;line-height:1.7;margin:10px 0 0}
+.zkd{text-align:left;margin-top:10px}
+.zkt,.zkd dd{word-break:keep-all;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -410,6 +423,11 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
     <div class="panel">
       <div class="ph"><h2>この2週間のごはん</h2><span class="note">1日の架電数</span></div>
       <div id="pet-hist"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>コレクション（図鑑）</h2><span class="note">タップで説明</span></div>
+      <div class="seg" id="zk-seg" style="margin-bottom:12px"></div>
+      <div id="zk-body"></div>
     </div>
   </section>
 
@@ -955,6 +973,8 @@ var COSTUMES=[
 function costumeOf(o,st){
   if(st<1)return null;
   o=o||{};
+  if(o.noCostume)return null;
+  if(o.costumeName){for(var ci=0;ci<COSTUMES.length;ci++)if(COSTUMES[ci][0]===o.costumeName)return COSTUMES[ci]}
   var pd=periodObj(),lab=(pd&&(pd.label||pd.start))||'',owner=o.owner||myPetOwner();
   var r=B&&B.goals&&B.goals.ranking,l=((r&&(r.periodMembers||r.members))||[]).map(function(m){return m.name});
   l.sort(function(a,b){return strHash(a+'|'+lab)-strHash(b+'|'+lab)});
@@ -1139,6 +1159,7 @@ function drawPet(st,mood){
   w.style.setProperty('--h',Math.round(size)+'px');
 }
 function rPet(){
+  setTimeout(zkSync,0);
   var p=petInfo();
   var stage=$('#pet-stage'),w=$('#pet-walker');
   if(!p){
@@ -1567,6 +1588,7 @@ function sparkleScreen(n){
     document.body.appendChild(e);setTimeout(function(){e.remove()},1700)},k*25)})(i)}
 }
 function showGacha(g){
+  if(B&&B.collection){var fk=g.food+(g.gold?'（金）':'');B.collection.foods=B.collection.foods||{};if(!B.collection.foods[fk])B.collection.foods[fk]={n:1}}
   var colors={5:'#ffc443',4:'#ff5c9a',3:'#7ad3ff',2:'#9be37a',1:'#d9c3ff'};
   $('#toast').classList.remove('show');
   var el=document.createElement('div');el.className='gacha';
@@ -1639,6 +1661,130 @@ function openAdd(){
   };
 }
 $('#add-fab').onclick=openAdd;
+
+/* ---------- コレクション（図鑑）。説明文はすべてオリジナル ---------- */
+var ZK_STAGE=[
+  ['たまご','ねむりの　たまご','まだ　ひとことも　しゃべらない。でも　中で　じっと　電話の　音を　聞いている。'],
+  ['ベビー','はじめての　いっぽ','初めての　架電で　うまれる。受付で　断られると　すぐ　なきそうに　なるが、すぐ　わすれる。'],
+  ['こども','くちぐせは「もう1件」','かけた　数だけ　ことばを　おぼえる。担当者の　名前を　覚えるのが　とくい。'],
+  ['ヤング','ねばりづよさ　めばえ','断られても　次の日には　またかける。メモを　書く　手が　はやくなってきた。'],
+  ['おとな','トークの　たつじん','相手の　話を　さいごまで　聞いてから　話す。そのため　アポが　ふえてきた。'],
+  ['ヌシ','リストの　ヌシ','この　エリアの　会社を　だいたい　知っている。ヌシが　かけると　受付が　つないでくれるという。'],
+  ['レジェンド','でんせつの　えいぎょう','月の　半分で　アポを　8件　とった　者だけが　なれる　すがた。光の　輪は　かけた電話の　数だという。']
+];
+var ZK_BRANCH={
+  basic:['まるまる','どの日も　まんべんなく　かける。ぶれない　安定感が　ぶき。'],
+  wing:['つばさ','1日150件の　日をきっかけに　つばさが　はえた。勢いに　乗ると　とまらない。'],
+  arm:['うで','毎日80件を　まもりつづけ、うでが　たくましくなった。コツコツ型の　あかし。'],
+  head:['でかがお','さいきん　調子が　あがっている。顔が　大きいのは　自信が　ついた　しるし。']
+};
+/* 衣装＝職業。[分類, 仕事の特徴, 採用の悩み, やりがい] */
+var ZK_COSTUME={
+  '麦わら帽子':['のうぎょう','天気と　いっしょに　はたらく。朝が　はやい。','若い人が　来てくれない。体力が　いると　思われがち。','そだてた　作物を「おいしい」と　言ってもらえる。'],
+  '野球':['スポーツせんしゅ','チームで　勝ちを　めざす。練習の　つみかさねが　すべて。','引退後の　セカンドキャリアに　悩む人が　多い。','大勢の　前で　結果を　出す　しゅんかん。'],
+  'おすもう':['りきし','体を　つくることも　しごと。上下関係が　はっきりしている。','入門する　若者が　へっている。','番付が　あがるたび、目に見えて　成長が　わかる。'],
+  'にんじゃ':['セキュリティ','見えないところで　会社を　まもる。','専門人材が　足りず、どこも　取り合い。','何も　起きない　ことが　いちばんの　成果。'],
+  'コック':['ちょうりし','早さと　正確さが　いのち。立ち仕事が　ながい。','休みが　とりにくく、人が　定着しにくい。','お客さんの「ごちそうさま」が　きこえる。'],
+  'しょうぼうし':['しょうぼうし','24時間の　交代勤務。訓練が　とても　多い。','体力試験が　あり、応募の　ハードルが　高い。','人の　いのちを　まもれる。'],
+  'うちゅうひこうし':['うちゅうひこうし','何年も　訓練して、やっと　飛べる。','募集が　何年かに　一度しか　ない。','地球を　外から　ながめられる。'],
+  'まほうつかい':['エンジニア','コードという　呪文で　しくみを　つくる。','どの会社も　ほしがり、採用の　競争が　はげしい。','自分の　つくった　ものを　たくさんの人が　使う。'],
+  'かいぞく':['ベンチャーきぎょう','少ない人数で　大きな　たからを　めざす。','知名度が　低く、応募が　あつまりにくい。','会社の　成長を　すぐ近くで　感じられる。'],
+  'サンタ':['はいたついん','決まった　時間に　とどける。季節で　いそがしさが　かわる。','繁忙期だけ　人が　足りなくなる。','「ありがとう」を　毎日　もらえる。'],
+  'パイロット':['パイロット','安全が　いちばん。何度も　審査を　受ける。','育てるのに　時間も　お金も　かかる。','空から　朝日を　見られる。'],
+  'たんけんか':['しんきかいたく','まだ　だれも　行っていない　市場を　さがす。','向き不向きが　大きく、ミスマッチが　おきやすい。','自分が　道を　切りひらいた　実感がある。'],
+  'だいく':['けんちく','図面を　形に　する。チームで　ひとつの　建物を　つくる。','職人の　高齢化で、若手が　足りない。','建物が　何十年も　まちに　のこる。'],
+  'おいしゃさん':['いし','学びが　一生　つづく。判断の　重みが　大きい。','地方や　夜間に　来てくれる人が　少ない。','患者さんが　元気に　なって　帰っていく。'],
+  'ナース':['かんごし','チームで　患者さんを　ささえる。夜勤もある。','人が　入れ替わりやすく、いつも　募集している。','いちばん近くで　回復を　見守れる。'],
+  'サッカー':['チームスポーツ','11人で　ひとつの　ゴールを　めざす。','ポジションごとに　ほしい人が　ちがう。','パスが　つながって　点が　入る　しゅんかん。'],
+  'ボクサー':['かくとうか','減量と　練習の　毎日。','ジムに　入っても　続く人が　少ない。','自分の　努力が　そのまま　結果に　出る。'],
+  'じゅうどう':['じゅうどうか','礼に　はじまり　礼に　おわる。','指導者が　足りない。','投げた　しゅんかんの　気持ちよさ。'],
+  'テニス':['テニスせんしゅ','一人で　考えて　一人で　戦う。','若いうちから　お金が　かかる。','自分だけの　作戦が　はまる。'],
+  'スキー':['インストラクター','冬が　本番。教えることも　しごと。','季節の　仕事で、通年の　人が　集まりにくい。','初心者が　はじめて　すべれた　笑顔。'],
+  'すいえい':['すいえいコーチ','子どもから　大人まで　教える。','資格を　持つ人が　足りない。','泳げなかった　子が　泳げるように　なる。'],
+  'アイドル':['エンタメ','人を　元気にする　しごと。見えない　努力が　多い。','応募は　多いが、活躍できる人は　ひとにぎり。','ファンの　声が　力になる。'],
+  'ロックスター':['クリエイター','自分の　表現で　食べていく。','収入が　安定しにくく、続ける人が　少ない。','自分の　作品が　だれかの　支えになる。'],
+  'たんてい':['リサーチ','証拠を　あつめて　答えを　出す。','経験が　ものをいい、すぐ戦力の人は　まれ。','バラバラの　事実が　つながる　しゅんかん。'],
+  'おまつり':['イベント','準備が　9割。当日は　あっという間。','短期の　人手が　一気に　ほしくなる。','たくさんの　笑顔を　つくれる。'],
+  'おうえんだん':['じんじ','がんばる人を　うしろから　支える。','会社の　魅力を　言葉に　するのが　むずかしい。','入社した人が　活躍する　すがたを　見られる。'],
+  'そつぎょう':['しんそつ','これから　何にでも　なれる。','合う会社を　見つけるのに　まよう。','はじめて　自分で　選んだ　道を　歩ける。'],
+  'しゃしょうさん':['てつどう','時間どおりに　まちを　つなぐ。','夜勤や　早朝が　あり、若手が　集まりにくい。','毎日の　あたりまえを　まもっている。'],
+  'えいぎょうマン':['えいぎょう','会社の　顔として　お客さんと　話す。','「ノルマがきつそう」と　思われて　応募が　へる。','お客さんの　困りごとを　解決できる。'],
+  'けんきゅういん':['けんきゅう','仮説と　実験を　くりかえす。','専門が　細かく、合う人が　なかなか　いない。','世界で　はじめての　発見が　できる。']
+};
+var ZK_FOOD={
+  'おにぎり':'いちばん　身近な　ごはん。どんな日も　ささえてくれる。','カレーライス':'みんな　大好き。食べると　午後の　架電に　力が　わく。',
+  'ラーメン':'あつあつの　一杯。断られた日の　帰りに　食べたくなる。','おすし（まぐろ）':'特別な日の　ごちそう。アポが　とれた日に　ぴったり。',
+  'ハンバーガー':'片手で　食べられる。いそがしい　昼の　味方。','ピザ':'みんなで　分けると　チームが　まとまる。',
+  'オムライス':'ふわふわ　たまご。食べると　声が　やさしくなる。','からあげ':'元気の　もと。朝の　一本目の　電話の　前に。',
+  'ぎょうざ':'パリッと　焼けた　皮。ひと口で　ほっとする。','たこ焼き':'中は　とろとろ。気をつけないと　口を　やけどする。',
+  'おでん':'冬の　夜の　ごほうび。じっくり　しみた　味は　ねばりづよさの　味。','うどん':'つるっと　のどごし。いそがしい日でも　すぐ食べられる。',
+  'そば':'細く　長く。コツコツ型の　好物。','とんかつ':'「勝つ」に　かけて、大事な　商談の　前に　食べる。',
+  'えびふらい':'しっぽまで　サクサク。ちょっと　いいことが　あった日に。','スパゲッティ':'くるくる　巻いて　食べる。話を　まとめる　練習になる。',
+  '焼きいも':'ほくほく　あまい。寒い日の　外回りの　おとも。','とうもろこし':'つぶが　ぎっしり。リストも　これくらい　ぎっしりだと　うれしい。',
+  'りんご':'1日1個で　元気。シャキッと　目が　さめる。','いちご':'あまずっぱい。小さな　しあわせの　かたち。',
+  'バナナ':'すぐに　エネルギーに　なる。架電の　合間に。','ぶどう':'ひとつぶずつ　つまめる。1件ずつ　かける　気持ちに　にている。',
+  'すいか':'夏の　ごちそう。たねを　とばす　遊びも　できる。','もも':'やわらかくて　あまい。そっと　あつかわないと　いけない。',
+  'メロン':'高級な　ごちそう。お祝いの　日に　食べる。','ショートケーキ':'いちごが　主役。目標を　クリアした日の　ケーキ。',
+  'ドーナツ':'まんなかの　穴は　つぎの　目標を　のぞく　まど。','プリン':'ぷるぷる。食べると　なぜか　口角が　あがる。',
+  'だんご':'3つ　ならんで　なかよし。チーム戦の　おやつ。','ソフトクリーム':'とけないうちに　食べきるのが　コツ。決断の　早さを　きたえる。',
+  'うんこ':'ガチャの　はずれ。食べては　いけない。つぎは　きっと　当たる。'
+};
+var ZK_FOODS=['おにぎり','カレーライス','ラーメン','おすし（まぐろ）','ハンバーガー','ピザ','オムライス','からあげ','ぎょうざ','たこ焼き','おでん','うどん','そば','とんかつ','えびふらい','スパゲッティ','焼きいも','とうもろこし','りんご','いちご','バナナ','ぶどう','すいか','もも','メロン','ショートケーキ','ドーナツ','プリン','だんご','ソフトクリーム','うんこ'];
+function zkForms(){var a=[[0,'basic'],[1,'basic']];for(var st=2;st<=6;st++)['basic','wing','arm','head'].forEach(function(b){a.push([st,b])});return a}
+var zkMode='すがた',zkSent='';
+function zkCol(){return(B&&B.collection)||{}}
+function zkHas(kind,key){var c=zkCol()[kind]||{};return!!c[key]}
+function zkSvgForm(st,br,shiny){return st===0?eggSvg():petSvg(st,'ごきげん',{branch:br,shiny:shiny,noCostume:true})}
+function zkSvgCostume(name){return petSvg(3,'ごきげん',{costumeName:name})}
+function zkCell(has,svg,label,data){return'<button class="zk'+(has?'':' unk')+'" '+data+'><span class="zki">'+svg+'</span><span class="zkn">'+(has?esc(label):'？？？')+'</span></button>'}
+function rZukan(){
+  var el=$('#zk-body');if(!el)return;
+  var c=zkCol(),forms=zkForms(),cos=COSTUMES.map(function(x){return x[0]});
+  var nF=forms.filter(function(f){return zkHas('forms',f[0]+':'+f[1])||zkHas('forms',f[0]+':'+f[1]+':shiny')}).length;
+  var nC=cos.filter(function(n){return zkHas('costumes',n)}).length;
+  var nD=ZK_FOODS.filter(function(n){return zkHas('foods',n)||zkHas('foods',n+'（金）')}).length;
+  $('#zk-seg').innerHTML=[['すがた',nF,forms.length],['衣装',nC,cos.length],['ごはん',nD,ZK_FOODS.length]].map(function(x){return'<button data-zk="'+x[0]+'" class="'+(x[0]===zkMode?'on':'')+'">'+x[0]+' '+x[1]+'/'+x[2]+'</button>'}).join('');
+  var h='';
+  if(zkMode==='すがた')h=forms.map(function(f,i){var k=f[0]+':'+f[1],sh=zkHas('forms',k+':shiny'),has=zkHas('forms',k)||sh;
+    return zkCell(has,zkSvgForm(f[0],f[1],sh),'No.'+String(i+1).padStart(3,'0'),'data-zf="'+i+'"')}).join('');
+  else if(zkMode==='衣装')h=cos.map(function(n,i){return zkCell(zkHas('costumes',n),zkSvgCostume(n),n,'data-zc="'+i+'"')}).join('');
+  else h=ZK_FOODS.map(function(n,i){var g=zkHas('foods',n+'（金）');return zkCell(zkHas('foods',n)||g,foodSvg(n,g),n,'data-zd="'+i+'"')}).join('');
+  el.innerHTML='<div class="zkg">'+h+'</div>';
+}
+function zkOpen(kind,i){
+  var h='',has;
+  if(kind==='f'){var f=zkForms()[i],k=f[0]+':'+f[1],sh=zkHas('forms',k+':shiny');has=zkHas('forms',k)||sh;var S=ZK_STAGE[f[0]],Bn=ZK_BRANCH[f[1]];
+    h='<div class="zkno">No.'+String(i+1).padStart(3,'0')+'</div><div class="zkbig">'+zkSvgForm(f[0],f[1],sh)+'</div>'+
+      '<h3>'+(has?esc((f[0]>=2?Bn[0]+'の':'')+S[0]):'？？？')+'</h3><div class="note">'+(has?esc(S[1]+'ポケット'.slice(0,0)+'ペット'):'')+'</div>'+
+      (has?'<p class="zkt">'+esc(S[2])+(f[0]>=2?'<br>'+esc(Bn[1]):'')+'</p>'+(sh?'<p class="zkt"><b>金色</b>：100回に1回しか　会えない　すがた。</p>':''):'<p class="zkt">まだ　会ったことが　ない。架電と　アポで　育てると　会えるかも。</p>');}
+  else if(kind==='c'){var n=COSTUMES[i][0],d=ZK_COSTUME[n]||['','','',''];has=zkHas('costumes',n);
+    h='<div class="zkno">衣装 No.'+String(i+1).padStart(2,'0')+'</div><div class="zkbig">'+zkSvgCostume(n)+'</div><h3>'+(has?esc(n):'？？？')+'</h3><div class="note">'+(has?esc(d[0]):'')+'</div>'+
+      (has?'<dl class="info zkd"><dt>仕事の特徴</dt><dd>'+esc(d[1])+'</dd><dt>採用の悩み</dt><dd>'+esc(d[2])+'</dd><dt>やりがい</dt><dd>'+esc(d[3])+'</dd></dl>':'<p class="zkt">まだ　着たことが　ない。段階が　上がると　ランダムで　着がえる。</p>');}
+  else{var m=ZK_FOODS[i],g=zkHas('foods',m+'（金）');has=zkHas('foods',m)||g;
+    h='<div class="zkno">ごはん No.'+String(i+1).padStart(2,'0')+'</div><div class="zkbig">'+foodSvg(m,g)+'</div><h3>'+(has?esc(m):'？？？')+'</h3>'+
+      (has?'<p class="zkt">'+esc(ZK_FOOD[m]||'')+'</p>'+(g?'<p class="zkt"><b>金色</b>も　食べたことが　ある！</p>':''):'<p class="zkt">まだ　食べたことが　ない。アポを　とると　ガチャで　当たる。</p>');}
+  $('#sheet').innerHTML='<div class="zkview'+(has?'':' unk')+'">'+h+'</div><div class="row"><button class="btn s" id="cl">閉じる</button></div>';
+  openOv();$('#cl').onclick=closeOv;
+}
+document.addEventListener('click',function(e){var t;
+  if((t=e.target.closest('[data-zk]'))){zkMode=t.dataset.zk;rZukan();return}
+  if((t=e.target.closest('[data-zf]'))){zkOpen('f',+t.dataset.zf);return}
+  if((t=e.target.closest('[data-zc]'))){zkOpen('c',+t.dataset.zc);return}
+  if((t=e.target.closest('[data-zd]'))){zkOpen('d',+t.dataset.zd);return}
+});
+/* 今の自分のすがた・衣装をサーバーに記録し、コレクションを最新にする（同じ内容は送らない） */
+function zkSync(){
+  var p=petInfo();if(!p||!B)return;
+  var st=Math.max(0,Math.min(6,+p.stage||0)),cs=st>=1?costumeOf({},st):null;
+  var sig=st+'|'+(p.branch||'')+'|'+(p.shiny?1:0)+'|'+(cs?cs[0]:'');
+  if(sig===zkSent&&B.collection){rZukan();return}
+  zkSent=sig;
+  call('collect',{stage:st,branch:p.branch||'basic',shiny:!!p.shiny,costume:cs?cs[0]:null}).then(function(r){
+    if(!r||r.ok===false)return;
+    B.collection=r.collection;rZukan();
+    (r.news||[]).forEach(function(n){toast('図鑑に新しく登録：'+(n.kind==='costumes'?n.key:n.kind==='forms'?'すがた':'ごはん'),{})});
+  }).catch(function(){});
+}
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
   clearInterval(gT);
