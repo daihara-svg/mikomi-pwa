@@ -1,6 +1,6 @@
 {
-  "name": "見込み管理",
-  "short_name": "見込み管理",
+  "name": "見込み管理（デモ）",
+  "short_name": "見込みデモ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,126 @@
+/**
+ * デモ版（?demo を付けて開いたとき）：シートにつながず、架空のデータで画面を動かす。
+ * 会社名・人名・金額はすべて架空。みんなに見せる用。
+ */
+(function () {
+  var today = (function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  function addDays(n) { var d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function hm() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  var areas = ['港区', '中央区', '新宿区', '渋谷区', 'リスト外×ambiリスト'];
+  var heads = ['さくら', 'みなと', 'あおば', 'ひかり', 'こもれび', 'はるかぜ', 'ほしぞら', 'つばさ', 'いろは', 'みらい', 'あさひ', 'しずく'];
+  var tails = ['商事', 'テック', '工務店', 'システムズ', 'デザイン', 'ラボ', 'フーズ', 'ロジスティクス'];
+  var memos = ['', '担当は人事の方。来月また連絡', '受付で不在。午後が狙い目', '採用は春から本格化とのこと', '資料送付済み。反応待ち', ''];
+  var P = [];
+  for (var i = 0; i < 60; i++) {
+    var area = areas[i % areas.length];
+    var name = '株式会社' + heads[i % heads.length] + tails[(i * 3) % tails.length] + (i >= 24 ? '（デモ' + (i + 1) + '）' : '');
+    var next = i < 14 ? addDays(-(i % 5)) : i < 30 ? addDays((i % 9) + 1) : null;
+    P.push({
+      key: area + '!' + (i + 2), sheet: area, row: i + 2, rowCheckId: 'DEMO' + i, area: area,
+      kb: i % 4 === 0 ? '現アナ' : 'SFあり', customerId: 'DEMO' + String(1000 + i), name: name,
+      addr: '東京都' + (area.indexOf('区') > 0 ? area : '港区') + 'デモ町' + (i % 9 + 1) + '-' + (i % 5 + 1),
+      contact: area.indexOf('ambi') >= 0 ? '採用ご担当 様' : null, tel: area.indexOf('ambi') >= 0 ? '03-0000-' + String(1000 + i) : null,
+      listSrc: area.indexOf('ambi') >= 0 ? 'ambi/IT' : null, memo: memos[i % memos.length], next: next,
+      called: i % 3 === 0, touched: i % 7 === 0, ng: false, ngSupported: area.indexOf('ambi') < 0,
+      lastResult: null,
+      sf: i % 6 === 0 ? { owner: '自分', mine: true, apoBan: false, lastCall: addDays(-27), lastResult: '不在', lastApo: null, recordUrl: null, fetchedAt: today.replace(/-/g, '/') + ' 08:30', match: 'ID' }
+        : i % 11 === 5 ? { owner: 'ほかの営業', mine: false, apoBan: false, lastCall: addDays(-3), lastResult: '担当NG', lastApo: null, recordUrl: null, fetchedAt: today.replace(/-/g, '/') + ' 08:30', match: 'ID' } : null
+    });
+  }
+  P.forEach(function (p) { if (p.sf && p.sf.mine) { p.holdAlert = true; p.holdDays = 27; } });
+  var D = [
+    ['運用中', 'マイナビ転職', 900000], ['ヨミ', 'Indeed', 300000], ['ヨミ', 'ビズリーチ（運用代行）', 1500000],
+    ['立ち上げ', 'doda', null], ['受注掘り起こし', 'エン転職', 600000], ['運用中', 'ジョブメドレー（運用代行）', 450000]
+  ].map(function (x, i) {
+    return { row: i + 2, rowCheckId: 'DEMOD' + i, customerId: 'DEMOD' + i, name: '株式会社' + heads[(i + 5) % heads.length] + tails[(i + 2) % tails.length],
+      status: x[0], product: x[1], amount: x[2], amountRaw: x[2] ? x[2].toLocaleString('ja-JP') + '円' : '（記入なし）',
+      next: addDays(i + 1), lastMtg: addDays(-(i + 3)), lastTouch: addDays(-i), latest: (i + 1) + '日前 メール：提案資料を送付し確認を依頼',
+      result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1) };
+  });
+  var logs = [], seq = 0;
+  var zoomCalls = 37;
+  var pet = { total: 642, hist: [] };
+  for (var k = 13; k >= 1; k--) pet.hist.push({ date: addDays(-k), count: 30 + ((k * 17) % 50) });
+  var lastFed = Date.now() - 8 * 60000;
+
+  function counts() {
+    var c = { calls: 0, touch: 0, apo: 0 };
+    logs.forEach(function (l) { if (l.undone || !l.result) return; c.calls++; if (['担当接触', '資料送付', 'アポ獲得'].indexOf(l.result) >= 0) c.touch++; if (l.result === 'アポ獲得') c.apo++; });
+    return c;
+  }
+  var STAGES = [['たまご', 0], ['ベビー', 100], ['こども', 300], ['ヤング', 700], ['おとな', 1500], ['ヌシ', 3000], ['レジェンド', 6000]];
+  var flagged = {};
+  function goals(ate) {
+    var c = counts(), calls = zoomCalls + c.calls;
+    var total = pet.total + calls, s = 0;
+    while (s + 1 < STAGES.length && total >= STAGES[s + 1][1]) s++;
+    var nx = STAGES[s + 1];
+    var idle = Math.round((Date.now() - lastFed) / 60000), h = new Date().getHours();
+    var mood = (h < 9 || h >= 18) ? 'ねむい' : idle >= 60 ? 'はらぺこ' : idle < 15 ? 'ごきげん' : 'ふつう';
+    var items = [
+      { type: 'calls', label: '架電', target: 105, count: calls, cleared: calls >= 105 },
+      { type: 'touch', label: '担当接触', target: null, count: c.touch, cleared: false },
+      { type: 'apo', label: 'アポ', target: 1, count: c.apo, cleared: c.apo >= 1 }
+    ];
+    var reached = []; for (var m = 50; m <= calls; m += 50) reached.push(m);
+    var newClears = items.filter(function (it) { if (!it.cleared || flagged[it.type]) return false; flagged[it.type] = 1; return true; });
+    var newMs = reached.filter(function (m) { if (flagged['m' + m]) return false; flagged['m' + m] = 1; return true; });
+    return {
+      pet: { name: 'Gぱっち', stage: s, stageName: STAGES[s][0], level: Math.floor(total / 10) + 1, total: total, today: calls,
+        nextName: nx ? nx[0] : null, toNext: nx ? nx[1] - total : 0, progress: nx ? (total - STAGES[s][1]) / (nx[1] - STAGES[s][1]) : 1,
+        ate: ate || 0, lastFedAt: new Date(lastFed).toTimeString().slice(0, 5), idleMin: idle, mood: mood,
+        history: pet.hist.concat([{ date: today, count: calls }]) },
+      items: items, milestone: { step: 50, reached: reached, next: (Math.floor(calls / 50) + 1) * 50 },
+      callsSource: 'zoom', zoom: { count: zoomCalls, checkedAt: hm(), error: null }, appCalls: c.calls, kpiError: null,
+      newClears: newClears, newMilestone: newMs.length ? newMs[newMs.length - 1] : null, posted: false
+    };
+  }
+  goals(0); // 起動時点の到達分は演出しない
+  function todayCalls() {
+    var hold = P.filter(function (p) { return p.holdAlert; });
+    var due = P.filter(function (p) { return !p.holdAlert && !p.ng && !(p.sf && p.sf.owner && !p.sf.mine) && p.next && p.next <= today; });
+    return hold.concat(due.sort(function (a, b) { return a.next < b.next ? -1 : 1; }));
+  }
+  var API = {
+    getBootstrap: function () {
+      var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
+      return { ok: true, today: today, me: 'demo@example.com', todayCalls: todayCalls(), deals: D.filter(function (d) { return !d.noChance; }),
+        todayLog: logs.filter(function (l) { return true; }).map(function (l) { return l; }), week: w, areas: areas, sfLoaded: true, total: P.length, goals: goals(0) };
+    },
+    searchProspects: function (o) {
+      o = o || {}; var q = (o.q || '').toLowerCase();
+      var hit = P.filter(function (p) {
+        if (o.area && o.area !== 'すべて' && p.area !== o.area) return false;
+        if (o.status === '未架電' && p.called) return false; if (o.status === '架電済' && !p.called) return false;
+        if (o.status === '接触済' && !p.touched) return false; if (o.status === '架電NG' && !p.ng) return false;
+        return !q || (p.name + p.memo + p.addr).toLowerCase().indexOf(q) >= 0;
+      });
+      var off = o.offset || 0; return { ok: true, items: hit.slice(off, off + 100), total: hit.length };
+    },
+    saveCall: function (r) {
+      var p = P.filter(function (x) { return x.key === r.key; })[0]; if (!p) return { ok: false, code: 'MOVED' };
+      var prev = JSON.parse(JSON.stringify(p));
+      if (r.result) { p.called = true; if (['担当接触', '資料送付', 'アポ獲得'].indexOf(r.result) >= 0) p.touched = true; p.lastResult = r.result; }
+      if (r.memo !== undefined) p.memo = r.memo || ''; if (r.next !== undefined) p.next = r.next || null; if (r.ng !== undefined && r.ng !== null && p.ngSupported) p.ng = !!r.ng;
+      var id = 'demo' + (++seq);
+      logs.push({ id: id, time: hm(), name: p.name, result: r.result || null, memo: p.memo, next: p.next, undone: false, _prev: prev, _key: p.key });
+      if (r.result) lastFed = Date.now();
+      return { ok: true, logId: id, relocated: false, prospect: p, goals: goals(r.result ? 1 : 0) };
+    },
+    undoCall: function (id) {
+      var l = logs.filter(function (x) { return x.id === id; })[0]; if (!l || l.undone) return { ok: false, code: 'ERROR', message: '戻せません' };
+      var later = logs.some(function (x) { return !x.undone && x._key === l._key && x !== l && logs.indexOf(x) > logs.indexOf(l); });
+      if (later) return { ok: false, code: 'CONFLICT' };
+      var i = P.findIndex(function (x) { return x.key === l._key; }); P[i] = l._prev; l.undone = true;
+      return { ok: true, prospect: P[i], goals: goals(0) };
+    },
+    updateDeal: function (r) {
+      var d = D.filter(function (x) { return x.row === r.row; })[0]; if (!d) return { ok: false, code: 'MOVED' };
+      if (r.nextCall !== undefined) d.nextCall = r.nextCall || null; if (r.noChance) d.noChance = true;
+      return { ok: true, deal: d };
+    }
+  };
+  // 30秒ごとに Zoom の件数が少し増える（ペットのごはん演出を見せるため）
+  setInterval(function () { if (Math.random() < 0.6) { zoomCalls += 1 + Math.floor(Math.random() * 3); lastFed = Date.now(); } }, 30000);
+  window.MIKOMI_DEMO_API = API;
+})();

@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>見込み管理アプリ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff5c9a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="見込み管理">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script src="demo.js"></script>
+<script src="gas-shim.js"></script>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})}</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
+<style>
+/* 見込み管理アプリ 本番画面（GAS HtmlService 用）
+   データはすべて google.script.run の5関数から取得する。localStorage は使わない。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff4f8,#22101b);--card:light-dark(#fff,#341828);--ink:light-dark(#3d1730,#ffe9f2);
+--sub:light-dark(#83506a,#e0b6c9);--pink:#ff5c9a;--pink-d:light-dark(#e23d7f,#ff86b4);
+--blush:light-dark(#ffe1ec,#4b2139);--line:light-dark(#ffd9e7,#4f2540);--honey:#ffc443;
+--mint:light-dark(#d9f6ea,#1f4636);--mint-ink:light-dark(#1d7a55,#8fe6c0);
+--red:light-dark(#d62839,#ff7b88);--red-bg:light-dark(#ffe3e6,#4d1a22);
+--amber:light-dark(#8a5a00,#ffd877);--amber-bg:light-dark(#fff1c9,#4a3a12);
+--sh:0 6px 20px light-dark(rgba(226,61,127,.12),rgba(0,0,0,.35))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{cursor:default;opacity:.6}
+:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+a{color:var(--pink-d)}
+.hero{background:linear-gradient(160deg,#ff7aae,#ff4f8f 60%,#f2397e);color:#fff;padding:22px max(4vw,14px) 70px;border-radius:0 0 40px 40px}
+.hero-in{max-width:calc(1100px - 2*max(4vw,14px));margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+.hello{font-size:15px;opacity:.92;margin:0}
+h1{font:800 clamp(26px,5vw,38px)/1.1 "M PLUS Rounded 1c",sans-serif;margin:4px 0 14px;text-wrap:balance}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.pill b{font-size:18px;margin-right:2px}
+.ring{width:clamp(120px,24vw,168px);aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.ring .num b{font-size:clamp(30px,6vw,42px);font-weight:800}
+.ring .num span{font-size:13px;opacity:.9}
+.ring circle{fill:none;stroke-width:14;stroke-linecap:round}
+#ringbar{transition:stroke-dashoffset .8s cubic-bezier(.3,1.4,.5,1)}
+main{max-width:1100px;margin:-46px auto 0;padding:0 max(4vw,14px)}
+.panel{background:var(--card);border-radius:28px;padding:18px;box-shadow:var(--sh);margin-bottom:18px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:20px;margin:0;font-weight:800}
+.note{font-size:13px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.cd{background:var(--bg);border:2px solid var(--line);border-radius:22px;padding:14px 16px;text-align:left;display:block;width:100%;transition:transform .15s,border-color .15s}
+.cd:hover{border-color:var(--pink);transform:translateY(-2px)}
+.cd.alert{border-color:var(--honey)}
+.cd.stop{border-color:var(--red)}
+.cd .nm{font-weight:700;font-size:16px;margin:6px 0 2px;overflow-wrap:anywhere}
+.cd .ct{font-size:13px;color:var(--sub);margin-bottom:2px;overflow-wrap:anywhere}
+.cd .mm{font-size:14px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--blush);color:var(--pink-d);white-space:nowrap;font-weight:700}
+.chip.g{background:var(--mint);color:var(--mint-ink)}
+.chip.y{background:var(--amber-bg);color:var(--amber)}
+.chip.o{background:var(--pink);color:#fff}
+.chip.r{background:var(--red);color:#fff}
+.done{opacity:.55}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.search{flex:1 1 220px;border:2px solid var(--line);border-radius:999px;padding:10px 18px;background:var(--bg);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:none;border-radius:999px;padding:8px 16px;background:var(--blush);color:var(--pink-d);font-weight:700;font-size:14px;min-height:40px;white-space:nowrap}
+.seg button.on{background:var(--pink);color:#fff}
+.empty{text-align:center;color:var(--sub);padding:30px 10px}
+.empty b{display:block;font-size:20px;color:var(--pink-d);margin-bottom:4px}
+.more{display:block;margin:14px auto 0;border-radius:999px;padding:10px 24px;background:var(--blush);color:var(--pink-d);font-weight:700;min-height:44px}
+.fold{margin-top:14px;border-top:2px dashed var(--line);padding-top:10px}
+.fold summary{cursor:pointer;font-size:14px;color:var(--sub);font-weight:700}
+.fold .grid{margin-top:10px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.sum div{background:var(--blush);border-radius:20px;padding:12px 14px}
+.sum span{font-size:13px;color:var(--sub);display:block}
+.sum b{font-size:22px;white-space:nowrap}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:6.8em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:14px}
+.bar i{display:block;height:18px;border-radius:999px;background:linear-gradient(90deg,#ff9cc2,var(--pink));min-width:6px;transition:width .6s}
+.bar em{font-style:normal;text-align:right;font-weight:700}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:10px;padding:10px 0;border-bottom:2px dashed var(--line);align-items:start}
+.tl li.undone{opacity:.5}
+.tl li.undone b{text-decoration:line-through}
+.tl .nw{white-space:nowrap}
+.tl li>div>b{display:block;overflow-wrap:anywhere}
+.tl .note{display:block;margin-top:2px}
+.tl time{font-weight:800;color:var(--pink-d)}
+.tl .ub{font-size:12px;border-radius:999px;padding:4px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;white-space:nowrap}
+nav{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:var(--card);border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(226,61,127,.28);width:min(96vw,540px);z-index:5}
+nav button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 2px;border-radius:999px;color:var(--sub);font-size:12px;font-weight:700;min-height:48px}
+nav button svg{width:22px;height:22px}
+nav button.on{background:var(--pink);color:#fff}
+.ov{position:fixed;inset:0;background:rgba(60,10,35,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.ov.show{display:flex}
+.sheet{background:var(--card);width:min(100%,560px);max-height:92vh;overflow:auto;border-radius:32px 32px 0 0;padding:22px 20px 28px;animation:up .28s ease-out}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:32px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{font-size:22px;margin:6px 0 2px;overflow-wrap:anywhere}
+.lbl{font-weight:800;font-size:14px;margin:16px 0 8px;color:var(--pink-d)}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.res button,.qd button{border-radius:18px;padding:10px 6px;background:var(--blush);font-weight:700;min-height:48px;font-size:14px;border:2px solid transparent}
+.res button.on,.qd button.on{border-color:var(--pink);background:var(--pink);color:#fff}
+.res button[data-r=アポ獲得]{background:var(--amber-bg)}
+.res button[data-r=アポ獲得].on{background:var(--honey);color:#3d1730;border-color:#e7a800}
+.qd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qd button{padding:10px 14px}
+.qd input{border:2px solid var(--line);border-radius:16px;padding:9px 12px;background:var(--bg);min-height:48px;font-size:16px}
+textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:20px;padding:12px 14px;background:var(--bg);font-size:16px;resize:vertical}
+.row{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;border-radius:999px;padding:14px;font-weight:800;min-height:52px;font-size:16px}
+.btn.p{background:var(--pink);color:#fff;box-shadow:0 6px 16px rgba(255,92,154,.4)}
+.btn.s{background:var(--blush);color:var(--pink-d)}
+.tog{display:flex;align-items:flex-start;gap:10px;margin-top:14px;font-size:14px}
+.tog span{flex:1;overflow-wrap:anywhere}
+.tog input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--pink)}
+.info{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;font-size:14px;margin:0}
+.info dt{color:var(--sub)}
+.info dd{margin:0;overflow-wrap:anywhere}
+.sfbox{background:var(--bg);border:2px solid var(--line);border-radius:20px;padding:12px 14px}
+.sfbox.stop{border-color:var(--red);background:var(--red-bg)}
+.sfbox .sfh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.warn{background:var(--red-bg);color:var(--red);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:700;margin-top:12px}
+.warn.y{background:var(--amber-bg);color:var(--amber)}
+.err{color:var(--red);font-size:14px;font-weight:700;margin-top:10px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%) translateY(20px);background:#3d1730;box-shadow:0 8px 24px rgba(0,0,0,.25);color:#fff;border-radius:22px;width:max-content;padding:10px 10px 10px 20px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:94vw;font-size:14px}
+.toast span{white-space:normal;line-height:1.4}
+.toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast.bad{background:var(--red)}
+.toast button{background:var(--pink);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;white-space:nowrap;flex:none}
+.dot{position:fixed;width:12px;height:12px;border-radius:50%;pointer-events:none;z-index:30;animation:fall 1.2s ease-out forwards}
+@keyframes fall{to{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}}
+.state{max-width:520px;margin:80px auto;padding:0 20px;text-align:center}
+.state b{display:block;font-size:22px;color:var(--pink-d);margin-bottom:6px}
+.spin{width:44px;height:44px;margin:0 auto 14px;border-radius:50%;border:5px solid var(--blush);border-top-color:var(--pink);animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.skel{height:118px;border-radius:22px;background:var(--blush);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+
+/* ペット：オリジナルキャラ「葉っぱの芽が生えた、ぽってり緑のもぐもぐ」。画像は使わずSVG＋CSSで描く */
+.petstage{position:relative;height:300px;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,light-dark(#dff4ff,#1b2140) 0%,light-dark(#f3fbff,#2a2350) 62%,light-dark(#bfe9a6,#2c4a2a) 62%,light-dark(#9fdc83,#22401f) 100%)}
+.petstage.night{background:linear-gradient(180deg,#1c2350 0%,#2e2b63 62%,#2f4b35 62%,#223a27 100%)}
+.petstage .sun{position:absolute;right:22px;top:18px;width:46px;height:46px;border-radius:50%;background:#ffd86b;box-shadow:0 0 0 10px rgba(255,216,107,.25)}
+.petstage.night .sun{background:#fff6c8;box-shadow:-10px 4px 0 2px #2e2b63 inset,0 0 0 8px rgba(255,246,200,.12)}
+.petstage .cloud{position:absolute;top:44px;left:-90px;width:80px;height:24px;border-radius:999px;background:light-dark(#fff,#3b3a72);opacity:.85;animation:cloud 38s linear infinite}
+.petstage .cloud::before{content:"";position:absolute;left:16px;top:-12px;width:36px;height:28px;border-radius:50%;background:inherit}
+.petstage .cloud.c2{top:90px;animation-duration:55s;animation-delay:-20s;transform:scale(.7)}
+@keyframes cloud{to{left:110%}}
+.walker{position:absolute;left:50%;bottom:22px;width:0;height:0;animation:walk 14s ease-in-out infinite}
+.walker.still{animation-play-state:paused}
+@keyframes walk{0%{transform:translateX(calc(var(--r,100px)*-1))}46%{transform:translateX(var(--r,100px))}50%{transform:translateX(var(--r,100px))}96%{transform:translateX(calc(var(--r,100px)*-1))}100%{transform:translateX(calc(var(--r,100px)*-1))}}
+.facing{position:absolute;left:0;bottom:0;animation:face 14s steps(1) infinite;transform-origin:0 0}
+.walker.still .facing{animation-play-state:paused}
+@keyframes face{0%{transform:scaleX(1)}48%{transform:scaleX(-1)}98%{transform:scaleX(1)}}
+.pet{position:absolute;left:0;bottom:0;transform:translateX(-50%);transform-origin:50% 100%;transition:width .6s}
+.pet svg{display:block;width:100%;height:auto;overflow:visible}
+.pet .bob{animation:bob .42s ease-in-out infinite alternate;transform-origin:100px 190px}
+@keyframes bob{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-5px) scaleY(.97)}}
+.pet .fl{animation:stepL .42s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.pet .fr{animation:stepL .42s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:center}
+@keyframes stepL{from{transform:translateY(0)}to{transform:translateY(-6px)}}
+.pet .armL{animation:wave 1.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:90% 20%}
+.pet .armR{animation:wave 1.2s ease-in-out infinite alternate-reverse;transform-box:fill-box;transform-origin:10% 20%}
+@keyframes wave{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+.pet .leaf{animation:sway 2.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+.pet .blink{animation:blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.pet .mouth{transform-box:fill-box;transform-origin:50% 30%}
+.pet.chomp .mouth{animation:chomp .16s ease-in-out 4 alternate}
+@keyframes chomp{from{transform:scaleY(1.25)}to{transform:scaleY(.25)}}
+.pet.chomp .bob{animation:gulp .16s ease-in-out 4 alternate}
+@keyframes gulp{from{transform:scale(1.04,.96)}to{transform:scale(.97,1.03)}}
+.pet.hungry .rub{animation:rub .8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:20% 20%}
+@keyframes rub{from{transform:rotate(-14deg) translateX(-3px)}to{transform:rotate(10deg) translateX(3px)}}
+.pet.sleepy .bob{animation:breathe 2.6s ease-in-out infinite alternate}
+@keyframes breathe{from{transform:scale(1,1)}to{transform:scale(1.03,.97)}}
+.pet.sleepy .fl,.pet.sleepy .fr,.pet.sleepy .armL,.pet.sleepy .armR{animation:none}
+.zz{position:absolute;left:0;top:0;line-height:1;font-weight:800;color:light-dark(#5a6cc4,#c8d0ff);animation:zz 2.4s ease-out infinite;opacity:0}
+.zz:nth-child(2){animation-delay:.8s}.zz:nth-child(3){animation-delay:1.6s}
+@keyframes zz{0%{transform:translate(0,0) scale(.7);opacity:0}20%{opacity:1}100%{transform:translate(22px,-38px) scale(1.15);opacity:0}}
+.egg{animation:wobble 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes wobble{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-7deg)}80%{transform:rotate(6deg)}90%{transform:rotate(-3deg)}}
+.crown{animation:shine 2s ease-in-out infinite alternate}
+@keyframes shine{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+.spark{animation:spark 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.spark.s2{animation-delay:.5s}.spark.s3{animation-delay:1s}
+@keyframes spark{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1);opacity:1}}
+.food{position:absolute;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.18);display:grid;place-items:center;z-index:3;pointer-events:none}
+.food svg{width:20px;height:20px}
+.plus{position:absolute;font-weight:800;color:var(--pink-d);font-size:18px;pointer-events:none;animation:plus .9s ease-out forwards;z-index:4}
+@keyframes plus{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}
+.petbadge{position:absolute;left:14px;top:14px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+.petbadge .chip{background:rgba(255,255,255,.85);color:#3d1730}
+.evo{position:absolute;inset:0;display:grid;place-content:start center;padding-top:70px;text-align:center;font-weight:800;font-size:clamp(22px,5vw,30px);color:#e23d7f;text-shadow:0 0 6px #fff,0 0 14px #fff;background:radial-gradient(circle at 50% 70%,rgba(255,255,255,.55),transparent 60%);z-index:5;animation:evo 2.6s ease-out forwards;pointer-events:none}
+@keyframes evo{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.pethead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.pethead h3{font-size:24px;margin:0}
+.meter{height:16px;border-radius:999px;background:var(--blush);overflow:hidden;margin:6px 0 4px}
+.meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9be36d,#4dbb3a);transition:width .8s}
+.hist14{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:84px;margin-top:6px}
+.hist14 div{display:grid;align-items:end;height:100%}
+.hist14 i{display:block;border-radius:6px 6px 2px 2px;background:#9be36d;min-height:3px}
+.hist14 i.t{background:#4dbb3a}
+.hist14l{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;font-size:11px;color:var(--sub);text-align:center}
+[hidden]{display:none!important}
+@media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="boot" class="state"><div class="spin"></div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span></div>
+
+<div id="app" hidden>
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="hello" id="today-label"></p>
+      <h1 id="headline">今日の架電、はじめましょう</h1>
+      <div class="pills">
+        <span class="pill"><b id="s-call">0</b>件 架電</span>
+        <span class="pill"><b id="s-touch">0</b>件 担当接触</span>
+        <span class="pill"><b id="s-apo">0</b>件 アポ</span>
+      </div>
+    </div>
+    <div class="ring" aria-label="今日の架電の進み具合">
+      <svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="56" stroke="rgba(255,255,255,.25)"/><circle id="ringbar" cx="70" cy="70" r="56" stroke="#fff" stroke-dasharray="351.9" stroke-dashoffset="351.9"/></svg>
+      <div class="num"><b id="ring-n">0/0</b><span>今日の予定</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="v-today" class="view">
+    <div class="panel">
+      <div class="ph"><h2>今日かける会社</h2><span class="note" id="today-note">タップして結果を記録</span></div>
+      <div class="grid" id="today-list"></div>
+      <details class="fold" id="stop-fold" hidden><summary id="stop-sum"></summary><div class="grid" id="stop-list"></div></details>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>次回アクションが近い商談</h2><span class="note">7日以内</span></div>
+      <div class="grid" id="today-deals"></div>
+    </div>
+  </section>
+
+  <section id="v-list" class="view" hidden>
+    <div class="panel">
+      <div class="ph"><h2>新規リスト</h2><span class="note" id="list-count"></span></div>
+      <div class="tools"><input class="search" id="q" type="search" placeholder="会社名・住所・メモで検索" aria-label="検索"></div>
+      <div class="seg" id="area-seg" style="margin-bottom:8px"></div>
+      <div class="seg" id="st-seg" style="margin-bottom:12px"></div>
+      <div class="grid" id="list"></div>
+      <button class="more" id="more" hidden>もっと見る</button>
+    </div>
+  </section>
+
+  <section id="v-deals" class="view" hidden>
+    <div class="panel">
+      <div class="ph"><h2>商談中の案件</h2><span class="note">タップで次回架電日・ノーチャンスを更新</span></div>
+      <div class="sum" id="deal-sum"></div>
+      <div class="seg" id="deal-seg" style="margin-bottom:12px"></div>
+      <div class="grid" id="deals"></div>
+    </div>
+  </section>
+
+  <section id="v-pet" class="view" hidden>
+    <div class="panel">
+      <div class="petstage" id="pet-stage">
+        <span class="sun"></span><span class="cloud"></span><span class="cloud c2"></span>
+        <div class="petbadge" id="pet-badge"></div>
+        <div class="walker" id="pet-walker"><div class="facing"><div class="pet" id="pet"></div></div></div>
+      </div>
+      <div id="pet-info"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>この2週間のごはん</h2><span class="note">1日の架電数</span></div>
+      <div id="pet-hist"></div>
+    </div>
+  </section>
+
+  <section id="v-log" class="view" hidden>
+    <div class="panel">
+      <div class="ph"><h2>この1週間の架電数</h2><span class="note">アプリで記録した件数（公式の集計はSalesforce）</span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>今日の記録</h2><button class="chip" id="copy-log" style="min-height:36px">日報用にコピー</button></div>
+      <ul class="tl" id="tl"></ul>
+    </div>
+  </section>
+</main>
+
+<nav aria-label="メニュー">
+  <button data-v="pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7c-4.5 0-7 3.2-7 7s2.6 6 7 6 7-2.2 7-6-2.5-7-7-7z"/><path d="M12 7c0-2 1-3.5 3-4M12 7c-.5-1.6-1.6-2.6-3.2-2.8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>ペット</button>
+  <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>今日</button>
+  <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>リスト</button>
+  <button data-v="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>商談</button>
+  <button data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>記録</button>
+</nav>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"><span id="toast-t"></span><button id="toast-b" hidden></button></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+
+/* ---------- サーバー呼び出し ---------- */
+function call(fn,arg){
+  return new Promise(function(res,rej){
+    if(!window.google||!google.script||!google.script.run){rej(new Error('NO_GAS'));return}
+    var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);
+    arg===undefined?r[fn]():r[fn](arg);
+  });
+}
+function errMsg(e){
+  var m=(e&&(e.message||e))||'';
+  if(/FORBIDDEN|権限/.test(m))return'このアプリを使う権限がありません。';
+  if(/NO_GAS/.test(m))return'アプリのサーバーにつながっていません。';
+  return'通信に失敗しました。電波を確認して、もう一度お試しください。';
+}
+var CODE_MSG={
+  MOVED:'シートで行が移動・削除されていて、保存先が見つかりませんでした。再読み込みしてください。',
+  CONFLICT:'ほかの保存と重なりました。少し待ってからもう一度お試しください。',
+  FORBIDDEN:'この操作の権限がありません。',
+  ERROR:'保存に失敗しました。もう一度お試しください。'
+};
+function failMsg(r){return(r&&CODE_MSG[r.code])||(r&&r.message)||CODE_MSG.ERROR}
+
+/* ---------- 日付（サーバーの today を基準にする） ---------- */
+var TODAY='',T0=null;
+var W='日月火水木金土';
+function dt(s){var p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function ymd(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function add(n){var x=new Date(T0);x.setDate(x.getDate()+n);return ymd(x)}
+function addB(n){var x=new Date(T0);x.setDate(x.getDate()+n);while(x.getDay()%6===0)x.setDate(x.getDate()+1);return ymd(x)}
+function md(s){if(!s)return'未設定';var x=dt(s);return(x.getMonth()+1)+'/'+x.getDate()+'（'+W[x.getDay()]+'）'}
+function mdShort(s){if(!s)return'—';var x=dt(s);return(x.getMonth()+1)+'/'+x.getDate()}
+function diff(s){return s?Math.round((dt(s)-T0)/864e5):null}
+function yen(n){return(n||n===0)&&n!==null?Number(n).toLocaleString('ja-JP')+'円':'金額未定'}
+function fetched(s){
+  if(!s)return'';
+  var m=String(s).match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  if(!m)return String(s);
+  return(+m[2])+'/'+(+m[3])+(m[4]?' '+m[4]+':'+m[5]:'')+' 時点';
+}
+
+/* ---------- 状態 ---------- */
+var B=null;            // getBootstrap の返り値
+var listState={area:'すべて',status:'すべて',q:'',items:[],total:0,loading:false,seq:0};
+var dseg='すべて';
+var lastUndo=null;     // {logId,name}
+var doneKeys={};       // 今日記録した会社（key）
+
+var TOUCH=['担当接触','資料送付','アポ獲得'];
+var RESULTS=['不在','受付NG','担当接触','資料送付','アポ獲得'];
+
+/* SFで「かけてはいけない」か */
+function stopReason(p){
+  var s=p&&p.sf;if(!s)return'';
+  var r=[];
+  if(s.owner&&!s.mine)r.push('他の営業が保有中（'+s.owner+'）');
+  if(s.apoBan)r.push('アポ禁');
+  return r.join('・');
+}
+function liveLog(){return(B.todayLog||[]).filter(function(l){return!l.undone})}
+
+/* ---------- 部品 ---------- */
+function kbChip(k){if(!k)return'';return'<span class="chip '+(/SF/.test(k)?'g':/現アナ/.test(k)?'y':'')+'">'+esc(k)+'</span>'}
+function dueChip(s){var n=diff(s);if(n===null)return'<span class="note">次回 未設定</span>';if(n<0)return'<span class="chip o">'+(-n)+'日超過</span>';if(n===0)return'<span class="chip o">今日</span>';return'<span class="note">次回 '+md(s)+'</span>'}
+function sfChips(p){
+  var s=p.sf,h='';
+  if(p.holdAlert)h+='<span class="chip y">保有外れ注意'+(p.holdDays!=null?' '+esc(p.holdDays)+'日':'')+'</span>';
+  if(!s)return h;
+  if(s.owner&&!s.mine)h+='<span class="chip r">他営業が保有</span>';
+  if(s.apoBan)h+='<span class="chip r">アポ禁</span>';
+  if(s.mine&&!p.holdAlert)h+='<span class="chip g">本人保有</span>';
+  return h;
+}
+function pCard(p){
+  var stop=stopReason(p);
+  var isDone=doneKeys[p.key]&&!(diff(p.next)<=0);
+  var cls='cd'+(stop?' stop':p.holdAlert?' alert':'')+(isDone?' done':'');
+  var ct=[p.contact,p.tel].filter(Boolean).join('　');
+  var last=p.lastResult||(p.called?'架電済':'未架電');
+  return'<button class="'+cls+'" data-p="'+esc(p.key)+'">'+
+    '<div class="chips"><span class="chip">'+esc(p.area||p.sheet)+'</span>'+kbChip(p.kb)+sfChips(p)+
+    (p.touched?'<span class="chip g">接触済</span>':'')+(p.ng?'<span class="chip y">架電NG</span>':'')+'</div>'+
+    '<div class="nm">'+esc(p.name)+'</div>'+
+    (ct?'<div class="ct">'+esc(ct)+'</div>':'')+
+    '<div class="mm">'+esc(p.memo||'メモなし')+'</div>'+
+    '<div class="ft"><span class="note">'+(isDone?'記録済　':'')+esc(last)+'</span>'+dueChip(p.next)+'</div></button>';
+}
+function dealNext(d){var a=d.nextCall,b=d.next;if(a&&b)return a<b?a:b;return a||b||null}
+function dCard(d){
+  var prods=String(d.product||'').split(/\s*\/\s*|、/).filter(Boolean);
+  return'<button class="cd" data-d="'+esc(d.row)+'">'+
+    '<div class="chips">'+(d.status?'<span class="chip '+(/運用/.test(d.status)?'g':/掘り起こし/.test(d.status)?'y':'')+'">'+esc(d.status)+'</span>':'')+
+    prods.map(function(x){return'<span class="chip" style="font-weight:500">'+esc(x)+'</span>'}).join('')+'</div>'+
+    '<div class="nm">'+esc(d.name)+'</div><div class="mm">'+esc(d.latest||'最新の連絡なし')+'</div>'+
+    '<div class="ft"><b>'+esc(d.amount!=null?yen(d.amount):(d.amountRaw||'金額未定'))+'</b><span class="note">'+
+    (d.nextCall?'次回架電 '+md(d.nextCall):'次回アクション '+md(d.next))+'</span></div></button>';
+}
+function empty(a,b){return'<div class="empty"><b>'+a+'</b>'+(b||'')+'</div>'}
+
+/* ---------- 描画 ---------- */
+function splitToday(){
+  var go=[],stop=[];
+  (B.todayCalls||[]).forEach(function(p){(stopReason(p)?stop:go).push(p)});
+  // 保有外れ警告を先頭に。記録済みは後ろへ
+  go.sort(function(a,b){
+    var da=doneKeys[a.key]?1:0,db=doneKeys[b.key]?1:0;if(da!==db)return da-db;
+    var ha=a.holdAlert?0:1,hb=b.holdAlert?0:1;if(ha!==hb)return ha-hb;
+    return String(a.next||'9').localeCompare(String(b.next||'9'));
+  });
+  return{go:go,stop:stop};
+}
+function stats(){
+  var lg=liveLog();
+  $('#s-call').textContent=lg.length;
+  $('#s-touch').textContent=lg.filter(function(l){return TOUCH.indexOf(l.result)>=0}).length;
+  $('#s-apo').textContent=lg.filter(function(l){return l.result==='アポ獲得'}).length;
+  var go=splitToday().go;
+  var done=go.filter(function(p){return doneKeys[p.key]}).length;
+  $('#ring-n').textContent=done+'/'+go.length;
+  $('#ringbar').style.strokeDashoffset=351.9*(1-(go.length?done/go.length:0));
+  $('#headline').textContent=go.length&&done===go.length?'今日の予定、全部かけました':done?'あと'+(go.length-done)+'件、いい調子です':'今日の架電、はじめましょう';
+}
+function rToday(){
+  var t=splitToday();
+  var alerts=t.go.filter(function(p){return p.holdAlert}).length;
+  $('#today-note').textContent=(alerts?'保有外れ注意 '+alerts+'件を先頭に表示　':'')+'タップして結果を記録';
+  $('#today-list').innerHTML=t.go.length?t.go.map(pCard).join(''):empty('今日の予定はありません','リストタブから会社を探せます');
+  var f=$('#stop-fold');
+  if(t.stop.length){f.hidden=false;$('#stop-sum').textContent='SF照合で今日のリストから外した会社 '+t.stop.length+'件（他営業の保有・アポ禁）';$('#stop-list').innerHTML=t.stop.map(pCard).join('')}
+  else f.hidden=true;
+  var ds=(B.deals||[]).filter(function(d){var n=diff(dealNext(d));return n!==null&&n<=7})
+    .sort(function(a,b){return String(dealNext(a)).localeCompare(String(dealNext(b)))});
+  $('#today-deals').innerHTML=ds.length?ds.map(dCard).join(''):empty('近い予定はありません','');
+}
+function rListControls(){
+  var areas=['すべて'].concat(B.areas||[]);
+  $('#area-seg').innerHTML=areas.map(function(a){return'<button data-a="'+esc(a)+'" class="'+(a===listState.area?'on':'')+'">'+esc(a)+'</button>'}).join('');
+  $('#st-seg').innerHTML=['すべて','未架電','架電済','接触済','架電NG'].map(function(a){return'<button data-s="'+a+'" class="'+(a===listState.status?'on':'')+'">'+a+'</button>'}).join('');
+}
+function rListItems(){
+  var s=listState;
+  if(s.loading&&!s.items.length){$('#list').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';$('#list-count').textContent='読み込み中…';$('#more').hidden=true;return}
+  $('#list-count').textContent=s.total+'件'+(s.items.length<s.total?'（'+s.items.length+'件表示）':'');
+  $('#list').innerHTML=s.items.length?s.items.map(pCard).join(''):empty('該当する会社がありません','条件を変えてみてください');
+  var m=$('#more');m.hidden=s.items.length>=s.total;m.disabled=s.loading;m.textContent=s.loading?'読み込み中…':'もっと見る';
+}
+function loadList(reset){
+  var s=listState;
+  if(reset){s.items=[];s.total=0}
+  s.loading=true;var my=++s.seq;rListItems();
+  call('searchProspects',{area:s.area==='すべて'?null:s.area,status:s.status,q:s.q,offset:s.items.length})
+  .then(function(r){
+    if(my!==s.seq)return;
+    s.loading=false;
+    if(r&&r.ok===false){toast(failMsg(r),{bad:true});rListItems();return}
+    s.items=s.items.concat((r&&r.items)||[]);s.total=(r&&r.total)||s.items.length;rListItems();
+  }).catch(function(e){if(my!==s.seq)return;s.loading=false;rListItems();toast(errMsg(e),{bad:true})});
+}
+function rDeals(){
+  var ds=B.deals||[];
+  var sts=[];ds.forEach(function(d){var k=d.status||'（ステータスなし）';if(sts.indexOf(k)<0)sts.push(k)});
+  $('#deal-sum').innerHTML=sts.map(function(st){
+    var g=ds.filter(function(d){return(d.status||'（ステータスなし）')===st});
+    var sum=g.reduce(function(a,d){return a+(d.amount||0)},0);
+    return'<div><span>'+esc(st)+'</span><b>'+g.length+'件</b><span>'+(sum?esc(yen(sum)):'金額未定')+'</span></div>'}).join('');
+  if(dseg!=='すべて'&&sts.indexOf(dseg)<0)dseg='すべて';
+  $('#deal-seg').innerHTML=['すべて'].concat(sts).map(function(st){return'<button data-ds="'+esc(st)+'" class="'+(st===dseg?'on':'')+'">'+esc(st)+'</button>'}).join('');
+  var f=ds.filter(function(d){return dseg==='すべて'||(d.status||'（ステータスなし）')===dseg})
+    .sort(function(a,b){return String(dealNext(a)||'9').localeCompare(String(dealNext(b)||'9'))});
+  $('#deals').innerHTML=f.length?f.map(dCard).join(''):empty('該当する案件はありません','');
+}
+function rLog(){
+  var wk=(B.week||[]).slice(-7);
+  var vals=wk.map(function(w){return w.date===TODAY?liveLog().length:(w.count||0)});
+  var mx=Math.max.apply(null,vals.concat([1]));
+  $('#bars').innerHTML=wk.length?wk.map(function(w,i){
+    return'<div class="bar"><span>'+(w.date===TODAY?'今日':md(w.date))+'</span><i style="width:'+(vals[i]/mx*100)+'%"></i><em>'+vals[i]+'件</em></div>'}).join(''):empty('まだ記録がありません','');
+  var lg=(B.todayLog||[]).slice().reverse();
+  $('#tl').innerHTML=lg.length?lg.map(function(l){
+    return'<li class="'+(l.undone?'undone':'')+'"><time>'+esc(l.time)+'</time><div><b>'+esc(l.name)+'</b><span class="chip '+(l.result==='アポ獲得'?'y':'')+'">'+esc(l.result||'メモ更新')+'</span>'+
+      '<div class="note">'+esc(l.memo||'')+(l.next?(l.memo?'　':'')+'<span class="nw">次回 '+md(l.next)+'</span>':'')+'</div></div>'+
+      (l.undone?'<span class="note">取消済</span>':'<button class="ub" data-u="'+esc(l.id)+'">元に戻す</button>')+'</li>'}).join('')
+    :'<li style="display:block">'+empty('まだ記録がありません','今日タブから架電結果を入れるとここに並びます')+'</li>';
+}
+function render(){stats();rToday();rDeals();rLog()}
+
+/* ---------- 会社の更新を各リストへ反映 ---------- */
+function findP(key){
+  var a=(B.todayCalls||[]).concat(listState.items);
+  for(var i=0;i<a.length;i++)if(a[i].key===key)return a[i];
+  return null;
+}
+function replaceP(np,oldKey){
+  if(!np)return;
+  [B.todayCalls,listState.items].forEach(function(arr){
+    if(!arr)return;
+    for(var i=0;i<arr.length;i++)if(arr[i].key===oldKey||arr[i].key===np.key){arr[i]=np}
+  });
+}
+
+/* ---------- 架電の記録シート ---------- */
+var busy=false;
+function openP(key){
+  var p=findP(key);if(!p)return;
+  var sel={r:''};
+  var s=p.sf,stop=stopReason(p);
+  var ct=[];
+  if(p.contact)ct.push('<dt>担当</dt><dd>'+esc(p.contact)+'</dd>');
+  if(p.tel)ct.push('<dt>電話</dt><dd><a href="tel:'+esc(String(p.tel).replace(/[^\d+]/g,''))+'">'+esc(p.tel)+'</a></dd>');
+  if(p.customerId)ct.push('<dt>顧客ID</dt><dd>'+esc(p.customerId)+'</dd>');
+  if(p.listSrc)ct.push('<dt>リスト先</dt><dd>'+esc(p.listSrc)+'</dd>');
+  var sfHtml;
+  if(!s){sfHtml='<div class="sfbox"><div class="sfh"><b>Salesforce</b><span class="chip">未照合</span></div><span class="note">SF照合タブにこの会社がまだありません。</span></div>'}
+  else{
+    sfHtml='<div class="sfbox'+(stop?' stop':'')+'"><div class="sfh"><b>Salesforce</b><span class="note">'+esc(fetched(s.fetchedAt))+(s.match?'（'+esc(s.match)+'で照合）':'')+'</span></div>'+
+      '<dl class="info"><dt>担当営業</dt><dd>'+esc(s.owner||'なし')+(s.mine?'（本人保有）':'')+'</dd>'+
+      '<dt>最終架電日</dt><dd>'+esc(s.lastCall?md(s.lastCall):'—')+(p.holdDays!=null?'（'+esc(p.holdDays)+'日前）':'')+'</dd>'+
+      '<dt>直近コール結果</dt><dd>'+esc(s.lastResult||'—')+'</dd>'+
+      '<dt>最終アポ取得日</dt><dd>'+esc(s.lastApo?md(s.lastApo):'—')+'</dd>'+
+      (s.apoBan?'<dt>アポ禁</dt><dd><b style="color:var(--red)">アポ禁</b></dd>':'')+'</dl>'+
+      (s.recordUrl?'<div style="margin-top:8px"><a href="'+esc(s.recordUrl)+'" target="_blank" rel="noopener">SFで開く</a>　<span class="note">架電結果はSFにも記録してください</span></div>':'')+
+      '</div>';
+  }
+  $('#sheet').innerHTML=
+    '<div class="chips"><span class="chip">'+esc(p.area||p.sheet)+'</span>'+kbChip(p.kb)+sfChips(p)+'</div>'+
+    '<h3>'+esc(p.name)+'</h3><div class="note">'+esc(p.addr||'')+'</div>'+
+    (ct.length?'<dl class="info" style="margin-top:10px">'+ct.join('')+'</dl>':'')+
+    (stop?'<div class="warn">かけてはいけない会社です：'+esc(stop)+'</div>':'')+
+    (p.holdAlert?'<div class="warn y">本人保有で最終架電から'+esc(p.holdDays!=null?p.holdDays:'25')+'日たっています。1か月かけないと保有が外れます。</div>':'')+
+    '<div class="lbl">Salesforce の情報</div>'+sfHtml+
+    '<div class="lbl">架電結果</div><div class="res">'+RESULTS.map(function(r){return'<button data-r="'+r+'">'+r+'</button>'}).join('')+'</div>'+
+    '<div class="lbl">メモ</div><textarea id="memo" placeholder="担当者名・温度感・次に話すこと">'+esc(p.memo||'')+'</textarea>'+
+    '<div class="lbl">次回架電日</div><div class="qd">'+[['明日',1],['3日後',3],['1週間後',7],['1か月後',30]].map(function(x){return'<button data-n="'+x[1]+'">'+x[0]+'</button>'}).join('')+
+    '<input type="date" id="nd" value="'+esc(p.next||'')+'" aria-label="日付を指定"></div>'+
+    (p.ngSupported?'<label class="tog"><input type="checkbox" id="ng" '+(p.ng?'checked':'')+'><span>架電NGにする（今日のリストから外す）</span></label>':'')+
+    '<div class="err" id="perr"></div>'+
+    '<div class="row"><button class="btn s" id="cl">閉じる</button><button class="btn p" id="sv">記録する</button></div>';
+  openOv();
+  $$('#sheet [data-r]').forEach(function(b){b.onclick=function(){
+    sel.r=sel.r===b.dataset.r?'':b.dataset.r;
+    $$('#sheet [data-r]').forEach(function(x){x.classList.toggle('on',x.dataset.r===sel.r)});
+    var nd=$('#nd');
+    if(sel.r&&(!nd.value||nd.value<=TODAY))nd.value=sel.r==='アポ獲得'?add(7):addB(sel.r==='不在'||sel.r==='受付NG'?1:3);
+  }});
+  $$('#sheet [data-n]').forEach(function(b){b.onclick=function(){$('#nd').value=addB(+b.dataset.n);$$('#sheet [data-n]').forEach(function(x){x.classList.toggle('on',x===b)})}});
+  $('#cl').onclick=closeOv;
+  $('#sv').onclick=function(){
+    if(busy)return;
+    var memo=$('#memo').value.trim(),next=$('#nd').value||null,ngEl=$('#ng'),ng=ngEl?ngEl.checked:!!p.ng;
+    if(!sel.r&&memo===(p.memo||'')&&next===(p.next||null)&&ng===!!p.ng){closeOv();return}
+    busy=true;var btn=$('#sv');btn.disabled=true;btn.textContent='保存中…';$('#perr').textContent='';
+    var oldKey=p.key;
+    call('saveCall',{key:p.key,rowCheckId:p.rowCheckId,result:sel.r||null,memo:memo,next:next,ng:ngEl?ng:null})
+    .then(function(r){
+      busy=false;
+      if(!r||r.ok===false){btn.disabled=false;btn.textContent='記録する';$('#perr').textContent=failMsg(r);
+        if(r&&r.code==='MOVED')$('#perr').innerHTML+=' <button class="chip" id="rl">再読み込み</button>',$('#rl').onclick=reload;return}
+      replaceP(r.prospect,oldKey);
+      if(r.goals)applyGoals(r.goals);
+      if(sel.r){
+        doneKeys[(r.prospect&&r.prospect.key)||oldKey]=true;
+        B.todayLog=(B.todayLog||[]).concat([{id:r.logId,time:nowHM(),name:p.name,result:sel.r,memo:memo,next:next,undone:false}]);
+      }
+      closeOv();render();if(curView==='list')rListItems();
+      var msg=(sel.r?p.name+'：'+sel.r:'保存しました')+(r.relocated?'（行の位置が変わっていたため探し直して保存）':'');
+      lastUndo=r.logId?{logId:r.logId,name:p.name}:null;
+      toast(msg,lastUndo?{action:'元に戻す',fn:function(){undo(lastUndo.logId)}}:{});
+      if(sel.r==='アポ獲得')party();
+    }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='記録する';$('#perr').textContent=errMsg(e)});
+  };
+}
+function nowHM(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+
+function undo(logId){
+  if(busy||!logId)return;busy=true;
+  toast('元に戻しています…',{});
+  call('undoCall',logId).then(function(r){
+    busy=false;
+    if(!r||r.ok===false){
+      toast(r&&r.code==='CONFLICT'?'新しい記録から順に戻してください（先に新しい方を取り消す必要があります）':failMsg(r),{bad:true});return}
+    var l=(B.todayLog||[]).filter(function(x){return x.id===logId})[0];
+    if(l)l.undone=true;
+    if(r.goals){r.goals.pet&&(r.goals.pet.ate=0);applyGoals(r.goals)}
+    if(r.prospect){
+      var stillDone=(B.todayLog||[]).some(function(x){return!x.undone&&x.name===r.prospect.name});
+      if(!stillDone)delete doneKeys[r.prospect.key];
+      replaceP(r.prospect,r.prospect.key);
+    }
+    if(lastUndo&&lastUndo.logId===logId)lastUndo=null;
+    render();if(curView==='list')rListItems();
+    toast('元に戻しました',{});
+  }).catch(function(e){busy=false;toast(errMsg(e),{bad:true})});
+}
+
+/* ---------- 商談シート ---------- */
+function openD(row){
+  var d=(B.deals||[]).filter(function(x){return String(x.row)===String(row)})[0];if(!d)return;
+  var info=[
+    ['ステータス',d.status],['提案商品',d.product],['提案金額',d.amount!=null?yen(d.amount):(d.amountRaw||'')],
+    ['次回アクション日',d.next?md(d.next):''],['直近商談日',d.lastMtg?md(d.lastMtg):''],['最終接点日',d.lastTouch?md(d.lastTouch):''],
+    ['最終結果',d.result],['最新の連絡',d.latest],['住所',d.address]
+  ].filter(function(x){return x[1]});
+  $('#sheet').innerHTML=
+    '<div class="chips">'+(d.status?'<span class="chip">'+esc(d.status)+'</span>':'')+'</div>'+
+    '<h3>'+esc(d.name)+'</h3>'+(d.customerId?'<div class="note">'+esc(d.customerId)+'</div>':'')+
+    '<div class="lbl">商談の情報（毎週日曜に自動更新・表示のみ）</div>'+
+    '<dl class="info">'+info.map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>'+
+    '<div class="lbl">次回架電日</div><div class="qd">'+[['明日',1],['1週間後',7],['2週間後',14],['1か月後',30]].map(function(x){return'<button data-n="'+x[1]+'">'+x[0]+'</button>'}).join('')+
+    '<input type="date" id="dn" value="'+esc(d.nextCall||'')+'" aria-label="日付を指定"></div>'+
+    '<label class="tog"><input type="checkbox" id="nc"><span>ノーチャンスにする（商談一覧から外し、バックアップへ移す）</span></label>'+
+    '<div class="err" id="derr"></div>'+
+    '<div class="row"><button class="btn s" id="cl">閉じる</button><button class="btn p" id="sv">保存する</button></div>';
+  openOv();
+  $$('#sheet [data-n]').forEach(function(b){b.onclick=function(){$('#dn').value=addB(+b.dataset.n);$$('#sheet [data-n]').forEach(function(x){x.classList.toggle('on',x===b)})}});
+  $('#cl').onclick=closeOv;
+  $('#sv').onclick=function(){
+    if(busy)return;
+    var nextCall=$('#dn').value||null,nc=$('#nc').checked;
+    if(nextCall===(d.nextCall||null)&&!nc){closeOv();return}
+    if(nc&&!confirmNc(d))return;
+    busy=true;var btn=$('#sv');btn.disabled=true;btn.textContent='保存中…';$('#derr').textContent='';
+    call('updateDeal',{row:d.row,rowCheckId:d.rowCheckId,nextCall:nextCall,noChance:nc})
+    .then(function(r){
+      busy=false;
+      if(!r||r.ok===false){btn.disabled=false;btn.textContent='保存する';$('#derr').textContent=failMsg(r);return}
+      if(nc||(r.deal&&r.deal.noChance)){B.deals=B.deals.filter(function(x){return x!==d})}
+      else if(r.deal){B.deals=B.deals.map(function(x){return x===d?r.deal:x})}
+      closeOv();render();toast(nc?d.name+'をノーチャンスにしました':d.name+'の次回架電日を保存しました',{});
+    }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='保存する';$('#derr').textContent=errMsg(e)});
+  };
+}
+var ncArmed=false;
+function confirmNc(d){
+  // ブラウザの確認ダイアログは使わず、ボタンを2回押す形で確認する
+  if(ncArmed){ncArmed=false;return true}
+  ncArmed=true;$('#derr').textContent='ノーチャンスにすると商談一覧から消えます。よければもう一度「保存する」を押してください。';
+  setTimeout(function(){ncArmed=false},8000);
+  return false;
+}
+
+/* ---------- オーバーレイ・トースト ---------- */
+function openOv(){$('#toast').classList.remove('show');$('#ov').classList.add('show');ncArmed=false}
+function closeOv(){if(busy)return;$('#ov').classList.remove('show')}
+$('#ov').onclick=function(e){if(e.target.id==='ov')closeOv()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeOv()});
+
+var tt;
+function toast(m,o){
+  o=o||{};
+  $('#toast-t').textContent=m;
+  var t=$('#toast');t.classList.toggle('bad',!!o.bad);
+  var b=$('#toast-b');
+  if(o.action){b.hidden=false;b.textContent=o.action;b.onclick=function(){t.classList.remove('show');o.fn()}}else{b.hidden=true;b.onclick=null}
+  t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show')},o.bad?7000:5000);
+}
+function party(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var cs=['#ff5c9a','#ffc443','#ff9cc2','#fff'];
+  for(var i=0;i<36;i++){var s=document.createElement('i');s.className='dot';
+    s.style.left=innerWidth/2+'px';s.style.top=innerHeight*.45+'px';s.style.background=cs[i%4];
+    s.style.setProperty('--x',(Math.random()-.5)*innerWidth*.8+'px');s.style.setProperty('--y',(Math.random()-.7)*innerHeight*.7+'px');
+    document.body.appendChild(s);(function(n){setTimeout(function(){n.remove()},1300)})(s)}
+}
+
+
+/* ---------- ペット ---------- */
+var PET_SIZE=[96,92,112,132,150,168,186];   // 段階ごとの横幅(px)
+var PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="#e23d7f" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+var petPending=0,petBusy=false,petTimer=null,petStageSeen=null;
+function petInfo(){return B&&B.goals&&B.goals.pet?B.goals.pet:null}
+function eggSvg(){
+  return'<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="194" rx="46" ry="7" fill="rgba(0,0,0,.14)"/>'+
+  '<g class="egg"><path d="M100 70c-30 0-48 44-48 74 0 28 21 48 48 48s48-20 48-48c0-30-18-74-48-74z" fill="#fff8e6" stroke="#e8d6a8" stroke-width="3"/>'+
+  '<ellipse cx="82" cy="120" rx="10" ry="8" fill="#9be36d"/><ellipse cx="118" cy="150" rx="13" ry="9" fill="#9be36d"/><ellipse cx="104" cy="96" rx="6" ry="5" fill="#9be36d"/>'+
+  '<path d="M84 132l8-6 7 7 8-7 8 6" fill="none" stroke="#c9b27a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
+  '<path d="M100 70c2-8 8-12 14-12-4 4-8 8-14 12z" fill="#4dbb3a"/></g></svg>';
+}
+function petSvg(st,mood){
+  // st 1..6。体の形は共通で、段階ごとに葉っぱ・つぼみ・花・王冠が増える
+  var body='#8be05f',shade='#5fbf3c',light='#c4f59f',cheek='#ffd23f',ink='#2f3a1f';
+  var eyes,mouth,brow='';
+  if(mood==='ごきげん'){
+    eyes='<path d="M70 112q8-10 16 0M114 112q8-10 16 0" fill="none" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>';
+    mouth='<g class="mouth"><path d="M78 128q22 26 44 0z" fill="#7a2b36"/><path d="M88 140q12 8 24 0q-12-6-24 0z" fill="#ff8fa8"/></g>';
+  }else if(mood==='はらぺこ'){
+    eyes='<g class="blink"><ellipse cx="78" cy="114" rx="6" ry="7" fill="'+ink+'"/><ellipse cx="122" cy="114" rx="6" ry="7" fill="'+ink+'"/><circle cx="80" cy="111" r="2" fill="#fff"/><circle cx="124" cy="111" r="2" fill="#fff"/></g>';
+    brow='<path d="M68 104l16-6M132 104l-16-6" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>';
+    mouth='<g class="mouth"><path d="M86 136q7-6 14 0t14 0" fill="none" stroke="#7a2b36" stroke-width="4" stroke-linecap="round"/></g>';
+  }else if(mood==='ねむい'){
+    eyes='<path d="M70 114h16M114 114h16" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>';
+    mouth='<g class="mouth"><ellipse cx="100" cy="136" rx="6" ry="5" fill="#7a2b36"/></g>';
+  }else{
+    eyes='<g class="blink"><ellipse cx="78" cy="112" rx="7" ry="8.5" fill="'+ink+'"/><ellipse cx="122" cy="112" rx="7" ry="8.5" fill="'+ink+'"/><circle cx="80.5" cy="108.5" r="2.6" fill="#fff"/><circle cx="124.5" cy="108.5" r="2.6" fill="#fff"/></g>';
+    mouth='<g class="mouth"><path d="M84 128q16 18 32 0z" fill="#7a2b36"/><path d="M92 136q8 5 16 0q-8-4-16 0z" fill="#ff8fa8"/></g>';
+  }
+  var hungry=mood==='はらぺこ';
+  var top='';
+  // 頭の芽（どの段階にもある、このキャラの目印）
+  var leaves=st<=1?'<g class="leaf"><path d="M100 62q-2-14 4-20" fill="none" stroke="'+shade+'" stroke-width="4" stroke-linecap="round"/><path d="M104 44q12-10 20-2q-10 8-20 2z" fill="#6fd14a"/></g>'
+    :'<g class="leaf"><path d="M100 62q-1-16 2-24" fill="none" stroke="'+shade+'" stroke-width="4" stroke-linecap="round"/><path d="M102 40q14-12 24-2q-12 10-24 2z" fill="#6fd14a"/><path d="M100 46q-14-10-22 0q11 8 22 0z" fill="#58c23a"/></g>';
+  if(st>=4&&st<5)top+='<circle cx="102" cy="36" r="6" fill="#ff9cc2"/>';
+  if(st>=5)top+='<g class="leaf"><circle cx="102" cy="32" r="6" fill="#ffd23f"/>'+[0,72,144,216,288].map(function(a){return'<ellipse cx="102" cy="21" rx="5" ry="8" fill="#ff7aae" transform="rotate('+a+' 102 32)"/>'}).join('')+'<circle cx="102" cy="32" r="5" fill="#ffd23f"/></g>';
+  var crown=st>=6?'<g class="crown"><path d="M70 58l8-26 14 16 10-22 10 22 14-16 8 26z" fill="#ffc443" stroke="#e7a800" stroke-width="3" stroke-linejoin="round"/><circle cx="102" cy="48" r="5" fill="#ff5c9a"/><circle cx="82" cy="52" r="3.5" fill="#5bc8ff"/><circle cx="122" cy="52" r="3.5" fill="#5bc8ff"/></g>'+
+    '<path class="spark" d="M34 70l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffd23f"/><path class="spark s2" d="M166 92l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#ffd23f"/><path class="spark s3" d="M160 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>':'';
+  var belly=st>=3?'<ellipse cx="100" cy="158" rx="'+(st>=5?34:28)+'" ry="'+(st>=5?22:18)+'" fill="'+light+'" opacity=".7"/>':'';
+  var armL=hungry?'<g class="rub"><ellipse cx="88" cy="160" rx="19" ry="12" fill="#9ee873" stroke="#3f9a24" stroke-width="3.5"/><path d="M76 158h8M78 164h7" stroke="#3f9a24" stroke-width="2.5" stroke-linecap="round"/></g>'
+    :'<g class="armL"><ellipse cx="44" cy="140" rx="12" ry="9" fill="'+body+'" stroke="'+shade+'" stroke-width="3"/></g>';
+  var armR='<g class="armR"><ellipse cx="156" cy="140" rx="12" ry="9" fill="'+body+'" stroke="'+shade+'" stroke-width="3"/></g>';
+  return'<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="194" rx="'+(46+st*3)+'" ry="7" fill="rgba(0,0,0,.14)"/>'+
+   '<g class="bob">'+
+    '<ellipse class="fl" cx="78" cy="184" rx="14" ry="9" fill="'+shade+'"/><ellipse class="fr" cx="122" cy="184" rx="14" ry="9" fill="'+shade+'"/>'+
+    armR+
+    '<path d="M100 60c-36 0-58 30-58 70 0 34 24 54 58 54s58-20 58-54c0-40-22-70-58-70z" fill="'+body+'" stroke="'+shade+'" stroke-width="3.5"/>'+
+    '<ellipse cx="78" cy="84" rx="16" ry="9" fill="#fff" opacity=".35" transform="rotate(-24 78 84)"/>'+
+    belly+armL+
+    '<ellipse cx="60" cy="130" rx="11" ry="8" fill="'+cheek+'"/><ellipse cx="140" cy="130" rx="11" ry="8" fill="'+cheek+'"/>'+
+    brow+eyes+mouth+leaves+top+
+   '</g>'+crown+'</svg>';
+}
+function rPet(){
+  var p=petInfo();
+  var stage=$('#pet-stage'),pet=$('#pet'),w=$('#pet-walker');
+  if(!p){
+    $('#pet').innerHTML='';$('#pet-badge').innerHTML='';
+    $('#pet-info').innerHTML=empty('ペットはまだ準備中です','シート側のデータがそろうと、ここに表示されます');
+    $('#pet-hist').innerHTML='';return;
+  }
+  var st=Math.max(0,Math.min(6,+p.stage||0)),mood=p.mood||'ふつう';
+  var size=PET_SIZE[st]*(mood==='はらぺこ'&&st>0?.9:1);
+  stage.classList.toggle('night',mood==='ねむい');
+  pet.style.width=size+'px';
+  w.style.setProperty('--r',Math.max(0,Math.min(160,(stage.clientWidth-size)/2-18))+'px');
+  pet.className='pet'+(mood==='はらぺこ'?' hungry':'')+(mood==='ねむい'?' sleepy':'');
+  pet.innerHTML=(st===0?eggSvg():petSvg(st,mood))+(mood==='ねむい'?'<div style="position:absolute;left:'+(st>=6?'78%':'62%')+';top:'+(st>=6?'26%':'18%')+';width:0;height:0"><span class="zz" style="font-size:26px">Z</span><span class="zz" style="font-size:20px;left:10px">z</span><span class="zz" style="font-size:15px;left:20px">z</span></div>':'');
+  w.classList.toggle('still',st===0||mood==='ねむい');
+  $('#pet-badge').innerHTML='<span class="chip">'+esc(p.stageName||'')+'</span><span class="chip">Lv.'+esc(p.level!=null?p.level:1)+'</span><span class="chip">'+esc(mood)+'</span>';
+  var moodTxt={'ごきげん':'おなかいっぱいで、ごきげんです','ふつう':'のんびり歩いています','はらぺこ':(p.idleMin?p.idleMin+'分':'しばらく')+'ごはん（架電）がなくて、はらぺこです','ねむい':'営業時間外なので、おやすみ中です'}[mood]||'';
+  var prog=Math.max(0,Math.min(1,+p.progress||0));
+  $('#pet-info').innerHTML='<div class="pethead"><h3>'+esc(p.name||'ペット')+'</h3><span class="note">'+esc(moodTxt)+'</span></div>'+
+    '<div class="sum" style="margin:10px 0"><div><span>今日のごはん</span><b>'+esc(p.today||0)+'件</b></div><div><span>これまでの合計</span><b>'+esc(Number(p.total||0).toLocaleString('ja-JP'))+'件</b></div>'+
+    '<div><span>最後のごはん</span><b>'+esc(p.lastFedAt||'—')+'</b></div></div>'+
+    (st>=6?'<div class="note">最終段階のレジェンドです。王冠をかぶっています</div>'
+      :'<div class="note">'+esc(p.nextName||'次の段階')+'まで あと<b style="color:var(--pink-d);font-size:18px"> '+esc(p.toNext!=null?p.toNext:'—')+' </b>件</div><div class="meter"><i style="width:'+(prog*100)+'%"></i></div>');
+  var h=(p.history||[]).slice(-14),mx=Math.max.apply(null,h.map(function(x){return x.count||0}).concat([1]));
+  $('#pet-hist').innerHTML=h.length?'<div class="hist14">'+h.map(function(x){return'<div title="'+esc(md(x.date))+' '+esc(x.count||0)+'件"><i class="'+(x.date===TODAY?'t':'')+'" style="height:'+((x.count||0)/mx*100)+'%"></i></div>'}).join('')+'</div>'+
+    '<div class="hist14l">'+h.map(function(x){return'<span>'+(x.date===TODAY?'今日':esc(dt(x.date).getDate()))+'</span>'}).join('')+'</div>':empty('まだ記録がありません','');
+  if(petStageSeen!==null&&st>petStageSeen)evolve(p.stageName);
+  petStageSeen=st;
+}
+function evolve(name){
+  var e=document.createElement('div');e.className='evo';e.textContent=(name||'')+'に成長しました';
+  $('#pet-stage').appendChild(e);setTimeout(function(){e.remove()},2700);party();
+}
+/* goals を受け取ったときに呼ぶ。ate の分だけごはん演出を予約する */
+function applyGoals(g){
+  if(!g)return;
+  B.goals=g;
+  var p=g.pet;if(p&&+p.ate>0)petPending+=+p.ate;
+  if(curView==='pet'){rPet();runFeed()}
+}
+function runFeed(){
+  if(petBusy||petPending<=0||curView!=='pet')return;
+  var n=petPending;petPending=0;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){toast(n+'件もぐもぐしました',{});return}
+  petBusy=true;
+  var shown=Math.min(n,12),i=0;
+  var stage=$('#pet-stage'),walker=$('#pet-walker'),pet=$('#pet');
+  walker.classList.add('still');
+  function one(){
+    if(i>=shown||curView!=='pet'){
+      if(n>shown)pop('+'+n);
+      setTimeout(function(){petBusy=false;var p=petInfo();walker.classList.toggle('still',!p||+p.stage===0||p.mood==='ねむい');runFeed()},500);return;
+    }
+    i++;
+    var sr=stage.getBoundingClientRect(),m=pet.querySelector('.mouth')||pet,mr=m.getBoundingClientRect();
+    var f=document.createElement('div');f.className='food';f.innerHTML=PHONE;
+    var sx=sr.width*(.3+Math.random()*.4)-17,sy=-40,tx=mr.left-sr.left+mr.width/2-17,ty=mr.top-sr.top+mr.height/2-17;
+    f.style.left=sx+'px';f.style.top=sy+'px';stage.appendChild(f);
+    var a=f.animate([{transform:'translate(0,0) rotate(0) scale(1)'},{transform:'translate('+((tx-sx)/2)+'px,'+(-30)+'px) rotate(200deg) scale(1)',offset:.5},{transform:'translate('+(tx-sx)+'px,'+(ty-sy)+'px) rotate(380deg) scale(.3)'}],{duration:650,easing:'ease-in'});
+    a.onfinish=function(){
+      f.remove();pet.classList.remove('chomp');void pet.offsetWidth;pet.classList.add('chomp');
+      if(shown===n||i<shown)pop('+1');
+      setTimeout(function(){pet.classList.remove('chomp');one()},700);
+    };
+  }
+  function pop(t){var mr=pet.getBoundingClientRect(),sr=stage.getBoundingClientRect();var q=document.createElement('span');q.className='plus';q.textContent=t;q.style.left=(mr.left-sr.left+mr.width/2)+'px';q.style.top=(mr.top-sr.top-10)+'px';stage.appendChild(q);setTimeout(function(){q.remove()},950)}
+  one();
+}
+/* ペットタブを開いている間は3分ごとにごはん（架電数）を確認する */
+function petPoll(on){
+  clearInterval(petTimer);petTimer=null;
+  if(!on)return;
+  petTimer=setInterval(function(){
+    if(document.hidden||curView!=='pet')return;
+    call('getBootstrap').then(function(r){if(r&&r.ok!==false&&r.goals)applyGoals(r.goals)}).catch(function(){});
+  },180000);
+}
+
+/* ---------- 画面切り替え ---------- */
+var curView='today',listLoaded=false;
+function go(v){
+  curView=v;
+  $$('.view').forEach(function(x){x.hidden=x.id!=='v-'+v});
+  $$('nav button').forEach(function(a){a.classList.toggle('on',a.dataset.v===v)});
+  scrollTo(0,0);
+  if(v==='pet'){rPet();setTimeout(runFeed,400)}
+  petPoll(v==='pet');
+  if(v==='list'&&!listLoaded){listLoaded=true;rListControls();loadList(true)}
+}
+
+document.body.addEventListener('click',function(e){
+  var t;
+  if((t=e.target.closest('nav [data-v]'))){go(t.dataset.v);return}
+  if((t=e.target.closest('[data-p]'))){openP(t.dataset.p);return}
+  if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
+  if((t=e.target.closest('[data-u]'))){undo(t.dataset.u);return}
+  if((t=e.target.closest('[data-a]'))){listState.area=t.dataset.a;rListControls();loadList(true);return}
+  if((t=e.target.closest('[data-s]'))){listState.status=t.dataset.s;rListControls();loadList(true);return}
+  if((t=e.target.closest('[data-ds]'))){dseg=t.dataset.ds;rDeals();return}
+});
+var qt;
+$('#q').addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(function(){listState.q=$('#q').value.trim();loadList(true)},400)});
+$('#more').onclick=function(){if(!listState.loading)loadList(false)};
+$('#copy-log').onclick=function(){
+  var lg=liveLog();
+  var txt='【'+md(TODAY)+' 架電報告】架電'+lg.length+'件／担当接触'+$('#s-touch').textContent+'件／アポ'+$('#s-apo').textContent+'件\n'+
+    lg.map(function(l){return'・'+l.name+'：'+l.result+(l.memo?'（'+l.memo+'）':'')}).join('\n');
+  copyText(txt).then(function(){toast('日報をコピーしました',{})},function(){toast('コピーできませんでした',{bad:true})});
+};
+function copyText(txt){
+  // GASの画面枠では navigator.clipboard が使えないことがあるため、textarea での選択コピーも試す
+  return new Promise(function(res,rej){
+    var fallback=function(){
+      var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+      var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+      ta.remove();ok?res():rej();
+    };
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(res,fallback);else fallback();
+  });
+}
+
+/* ---------- 起動 ---------- */
+function showState(title,msg,retry){
+  $('#app').hidden=true;var b=$('#boot');b.hidden=false;
+  b.innerHTML='<b>'+esc(title)+'</b><span class="note">'+esc(msg)+'</span>'+(retry?'<div><button class="more" id="retry">もう一度読み込む</button></div>':'');
+  if(retry)$('#retry').onclick=reload;
+}
+function reload(){
+  $('#ov').classList.remove('show');busy=false;
+  $('#boot').hidden=false;$('#boot').innerHTML='<div class="spin"></div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span>';
+  $('#app').hidden=true;
+  call('getBootstrap').then(start).catch(function(e){
+    var m=errMsg(e);
+    if(/権限/.test(m))showState('権限がありません','このアプリは許可されたアカウントでのみ使えます。graham.co.jp のアカウントでログインしているか確認してください。',false);
+    else showState('読み込めませんでした',m,true);
+  });
+}
+function start(r){
+  if(!r||r.ok===false){
+    if(r&&r.code==='FORBIDDEN')showState('権限がありません','このアプリは許可されたアカウントでのみ使えます。graham.co.jp のアカウントでログインしているか確認してください。',false);
+    else showState('読み込めませんでした',failMsg(r),true);
+    return;
+  }
+  B=r;TODAY=r.today;T0=dt(TODAY);
+  petPending=B.goals&&B.goals.pet?(+B.goals.pet.ate||0):0;petStageSeen=B.goals&&B.goals.pet?+B.goals.pet.stage:null;
+  doneKeys={};
+  var names={};liveLog().forEach(function(l){names[l.name]=1});
+  (B.todayCalls||[]).forEach(function(p){if(names[p.name])doneKeys[p.key]=true});
+  listState={area:'すべて',status:'すべて',q:'',items:[],total:0,loading:false,seq:listState.seq+1};listLoaded=false;$('#q').value='';
+  var who=/^demo@/.test(r.me||'')?'みなさん':'みなさん';
+  $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+'<br>'+who+'、おつかれさまです'+
+    (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
+  $('#boot').hidden=true;$('#app').hidden=false;
+  render();go(curView);
+}
+reload();
+})();
+</script>
+</body>
+</html>
