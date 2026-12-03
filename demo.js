@@ -66,21 +66,30 @@
     var reached = []; for (var m = 50; m <= calls; m += 50) reached.push(m);
     var newClears = items.filter(function (it) { if (!it.cleared || flagged[it.type]) return false; flagged[it.type] = 1; return true; });
     var newMs = reached.filter(function (m) { if (flagged['m' + m]) return false; flagged['m' + m] = 1; return true; });
-    var others = [['デモ太郎', '3課', 88, 1, 920], ['デモ花子', '3課', 64, 0, 410], ['デモ次郎', '3課', 0, 0, 150], ['デモ三郎', '4課', 71, 0, 260]];
+    var others = [['デモ太郎', '3課', 88, 1, 260], ['デモ花子', '3課', 64, 0, 180], ['デモ次郎', '3課', 0, 0, 95], ['デモ三郎', '4課', 71, 0, 140]];
+    var dd = +today.slice(8, 10), first = dd <= 15, mon = +today.slice(5, 7);
+    var period = { start: today.slice(0, 8) + (first ? '01' : '16'), end: today.slice(0, 8) + (first ? '15' : '30'), half: first ? '前半' : '後半',
+      label: mon + '/' + (first ? 1 : 16) + '〜' + mon + '/' + (first ? 15 : 30), bizDays: 11, elapsedBizDays: 3, perDay: 100, max: 1100 };
     var mem = others.map(function (o) { return { name: o[0], team: o[1], calls: o[2], apo: o[3], isMe: false, _t: o[4] + o[2] }; })
-      .concat([{ name: 'あなた', team: '4課', calls: calls, apo: c.apo, isMe: true, _t: total }]);
+      .concat([{ name: 'あなた', team: '4課', calls: calls, apo: c.apo, isMe: true, _t: 210 }]);
     mem.sort(function (a, b) { return (b.calls - a.calls) || (b.apo - a.apo); });
     var rk = 0, pv = null;
     mem.forEach(function (m, i) {
       var k = m.calls + ':' + m.apo; if (k !== pv) { rk = i + 1; pv = k; } m.rank = rk;
-      var ss = 0; while (ss + 1 < STAGES.length && m._t >= STAGES[ss + 1][1]) ss++;
-      m.pet = { stage: ss, stageName: STAGES[ss][0], level: Math.floor(m._t / 10) + 1, total: m._t, ate: 0 }; delete m._t;
+      m.cum = m._t + m.calls; m.pace = 300; delete m._t;
+      var ss = Math.min(6, Math.floor(m.cum * 6 / 1100)), nx = ss < 6 ? Math.ceil(1100 * (ss + 1) / 6) : null;
+      m.pet = { stage: ss, stageName: STAGES[ss][0], level: Math.floor(m.cum / 10) + 1, total: m.cum, max: 1100, toNext: nx ? nx - m.cum : 0, nextName: ss < 6 ? STAGES[ss + 1][0] : null, progress: 0.5, ate: 0 };
     });
     var tm = {};
     mem.forEach(function (m) { var t = tm[m.team] || (tm[m.team] = { team: m.team, calls: 0, apo: 0, members: 0, active: 0 }); t.calls += m.calls; t.apo += m.apo; t.members++; if (m.calls > 0) t.active++; });
     var teams = Object.keys(tm).map(function (k) { var t = tm[k]; t.perHead = t.active ? Math.round(t.calls / t.active * 10) / 10 : 0; return t; }).sort(function (a, b) { return b.perHead - a.perHead; });
     return {
-      ranking: { checkedAt: hm(), error: null, members: mem, teams: teams },
+      ranking: (function () {
+        var pm = mem.slice().sort(function (a, b) { return b.cum - a.cum; }); pm.forEach(function (m, i) { m.cumRank = i + 1; });
+        var pt = {}; pm.forEach(function (m) { var t = pt[m.team] || (pt[m.team] = { team: m.team, calls: 0, apo: 0, members: 0, active: 0 }); t.calls += m.cum; t.apo += m.apo; t.members++; if (m.cum > 0) t.active++; });
+        var pts = Object.keys(pt).map(function (k) { var t = pt[k]; t.perHead = Math.round(t.calls / t.active * 10) / 10; return t; }).sort(function (a, b) { return b.perHead - a.perHead; });
+        return { checkedAt: hm(), error: null, period: period, periodMembers: pm, periodTeams: pts, members: mem, teams: teams };
+      })(),
       pet: { name: petName, stage: s, stageName: STAGES[s][0], level: Math.floor(total / 10) + 1, total: total, today: calls,
         nextName: nx ? nx[0] : null, toNext: nx ? nx[1] - total : 0, progress: nx ? (total - STAGES[s][1]) / (nx[1] - STAGES[s][1]) : 1,
         ate: ate || 0, lastFedAt: new Date(lastFed).toTimeString().slice(0, 5), idleMin: idle, mood: mood,
