@@ -251,10 +251,15 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 @media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *){animation:none!important;transition:none!important}}
 .cpy{margin-left:6px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;vertical-align:middle}.cpy.ok{background:var(--mint);color:var(--mint-ink)}
 .qd.wd{margin-top:8px}
+.gauge{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 auto 6px}
+.gcell{width:min(70vw,260px);height:30px;border:3px solid var(--pink);border-radius:12px;padding:3px;background:var(--card);overflow:hidden}
+.gcell i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#ff9cc2,var(--pink),#ffc443);transition:width .12s linear}
+.gcap{width:7px;height:14px;border-radius:0 4px 4px 0;background:var(--pink)}
+.gpct{font-weight:800;font-size:22px;color:var(--pink-d);margin-bottom:4px}
 </style>
 </head>
 <body>
-<div id="boot" class="state"><div class="spin"></div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span></div>
+<div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span></div>
 
 <div id="app" hidden>
 <header class="hero">
@@ -1040,13 +1045,14 @@ function copyText(txt){
 
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
+  clearInterval(gT);
   $('#app').hidden=true;var b=$('#boot');b.hidden=false;
   b.innerHTML='<b>'+esc(title)+'</b><span class="note">'+esc(msg)+'</span>'+(retry?'<div><button class="more" id="retry">もう一度読み込む</button></div>':'');
   if(retry)$('#retry').onclick=reload;
 }
 function reload(){
   $('#ov').classList.remove('show');busy=false;
-  $('#boot').hidden=false;$('#boot').innerHTML='<div class="spin"></div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span>';
+  $('#boot').hidden=false;$('#boot').innerHTML='<div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span>';gaugeStart();
   $('#app').hidden=true;
   call('getBootstrap').then(start).catch(function(e){
     var m=errMsg(e);
@@ -1069,9 +1075,14 @@ function start(r){
   var who=/^demo@/.test(r.me||'')?'みなさん':'みなさん';
   $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+'<br>'+who+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
-  $('#boot').hidden=true;$('#app').hidden=false;
-  render();go(curView);
+  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();go(curView);});
 }
+/* 読み込みの充電ゲージ：届くまでは95%に向かってだんだん増え、届いたら100%にしてから画面を出す */
+var gT=null,gP=0;
+function gaugeSet(v){gP=v;var b=$('#gbar'),t=$('#gpct');if(b)b.style.width=v.toFixed(1)+'%';if(t)t.textContent=Math.floor(v)+'%'}
+function gaugeStart(){clearInterval(gT);gaugeSet(0);gT=setInterval(function(){gaugeSet(gP+(95-gP)*0.06)},100)}
+function gaugeDone(cb){clearInterval(gT);gaugeSet(100);setTimeout(cb,350)}
+gaugeStart();
 reload();
 })();
 </script>
