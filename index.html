@@ -980,7 +980,7 @@ function costumeOf(o,st){
   l.sort(function(a,b){return strHash(a+'|'+lab)-strHash(b+'|'+lab)});
   var idx=l.indexOf(owner);if(idx<0)idx=strHash(owner)%30;
   // 7 と 30 は互いに素なので、同じ段階の人どうしは別の衣装になる
-  var k=(idx*7+strHash(lab+'|'+st)%30)%30;
+  var k=(idx*7+strHash(lab)%30)%30; // 期間ごとに衣装が変わる（段階では変わらない）
   return COSTUMES[k];
 }
 
@@ -1010,6 +1010,7 @@ var BFORMS={
 var BRANCH_NAME={basic:'まるまる',wing:'つばさ',arm:'うで',head:'でかがお'};
 function blobSvg(st,mood,o){
   o=o||{};
+  if(st>=1)st=2; // 姿は1種類。段階で変わるのは大きさだけ
   var F=BFORMS[st]||BFORMS[1],u='p'+(++petUid),shiny=!!o.shiny;
   var br=st>=2?(o.branch||'basic'):'basic',lv=Math.max(0,st-1);   // 分岐の強さ（段階が上がるほど強く）
   var body=F.body,shade=F.shade,cheek=st===6?'#ff9a52':'#ffd23f',ink='#2f3a1f',leafC='#6fd14a',leafC2='#58c23a';
@@ -1171,7 +1172,7 @@ function rPet(){
   $('#pet-bg').innerHTML=forestSvg(st,time);
   stage.classList.toggle('night',time==='night');
   if(!petBusy){drawPet(st,mood);w.classList.toggle('still',st===0||mood==='ねむい');w.classList.remove('sit')}
-  var br=st>=2&&p.branch?(p.branchName||BRANCH_NAME[p.branch]||''):'';
+  var br=''; // 姿の分岐はなし
   var sn=st===+p.stage?(p.stageName||''):'';
   var vv=petVariant(p);
   $('#pet-badge').innerHTML='<span class="chip">'+esc(vv.name)+'</span>'+(sn?'<span class="chip">'+esc(sn)+' Lv.'+esc(p.level!=null?p.level:1)+'</span>':'')+(br?'<span class="chip">'+esc(br)+'タイプ</span>':'')+
@@ -1182,7 +1183,7 @@ function rPet(){
     $('#pet-info').innerHTML='<div class="pethead"><button class="pname" id="pn-btn" title="名前を変える">'+esc(p.name||'ペット')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><span class="note">'+esc(moodTxt)+'</span></div>'+
       '<div class="sum" style="margin:10px 0"><div><span>今日のごはん</span><b>'+esc(goalCount('calls')!=null?goalCount('calls'):(p.today||0))+'件</b></div><div><span>この期間の合計</span><b>'+esc(Number(p.total||0).toLocaleString('ja-JP'))+'件</b></div>'+
       '<div><span>最後のごはん</span><b>'+esc(p.lastFedAt||'—')+'</b></div></div>'+
-      periodLine(p)+(+p.stage>=6?'<div class="note">最終段階のレジェンドです。王冠をかぶっています</div>'
+      periodLine(p)+(+p.stage>=6?'<div class="note">最終段階のレジェンドです。いちばん大きく育ちました</div>'
         :'<div class="note">'+esc(p.nextName||'次の段階')+'まで 架電あと<b style="color:var(--pink-d);font-size:18px"> '+esc(p.toNext!=null?Number(p.toNext).toLocaleString('ja-JP'):'—')+' </b>件'+(p.toNextApo!=null?' または アポあと<b style="color:var(--pink-d);font-size:18px"> '+esc(p.toNextApo)+' </b>件':'')+'</div>'+
         (p.apoMax?'<div class="note">この期間のアポ '+esc(p.apo||0)+'件（アポ'+esc(p.apoMax)+'件だけでもレジェンドまで育ちます）</div>':'')+'<div class="meter"><i style="width:'+(prog*100)+'%"></i></div>')+
       costumeLine(p,st)+'<p class="note" style="margin:8px 0 0">ペットをタップすると、今の形になった理由が見られます。</p>';
@@ -1197,7 +1198,7 @@ function rPet(){
 }
 function costumeLine(p,st){
   var c=costumeOf(p,st);
-  return'<div class="note" style="margin-top:6px">'+(c?'今の衣装：<b>'+esc(c[0])+'</b>（段階が上がると、ランダムで別の衣装になります）':'たまごから生まれると、衣装を着て出てきます')+'</div>';
+  return'<div class="note" style="margin-top:6px">'+(c?'今の衣装：<b>'+esc(c[0])+'</b>（月の前半・後半で、別の衣装に着がえます）':'たまごから生まれると、衣装を着て出てきます（月の前半・後半で着がえます）')+'</div>';
 }
 function periodObj(){var r=B&&B.goals&&B.goals.ranking,p=petInfo();return(p&&p.period&&typeof p.period==='object'?p.period:null)||(r&&r.period)||null}
 function periodLine(p){
@@ -1730,8 +1731,8 @@ var ZK_FOOD={
   'うんこ':'ガチャの　はずれ。食べては　いけない。つぎは　きっと　当たる。'
 };
 var ZK_FOODS=['おにぎり','カレーライス','ラーメン','おすし（まぐろ）','ハンバーガー','ピザ','オムライス','からあげ','ぎょうざ','たこ焼き','おでん','うどん','そば','とんかつ','えびふらい','スパゲッティ','焼きいも','とうもろこし','りんご','いちご','バナナ','ぶどう','すいか','もも','メロン','ショートケーキ','ドーナツ','プリン','だんご','ソフトクリーム','うんこ'];
-function zkForms(){var a=[[0,'basic'],[1,'basic']];for(var st=2;st<=6;st++)['basic','wing','arm','head'].forEach(function(b){a.push([st,b])});return a}
-var zkMode='すがた',zkSent='';
+function zkForms(){var a=[];for(var st=0;st<=6;st++)a.push([st,'basic']);return a}
+var zkMode='衣装',zkSent='';
 function zkCol(){return(B&&B.collection)||{}}
 function zkHas(kind,key){var c=zkCol()[kind]||{};return!!c[key]}
 function zkSvgForm(st,br,shiny){return st===0?eggSvg():petSvg(st,'ごきげん',{branch:br,shiny:shiny,noCostume:true})}
@@ -1743,7 +1744,7 @@ function rZukan(){
   var nF=forms.filter(function(f){return zkHas('forms',f[0]+':'+f[1])||zkHas('forms',f[0]+':'+f[1]+':shiny')}).length;
   var nC=cos.filter(function(n){return zkHas('costumes',n)}).length;
   var nD=ZK_FOODS.filter(function(n){return zkHas('foods',n)||zkHas('foods',n+'（金）')}).length;
-  $('#zk-seg').innerHTML=[['すがた',nF,forms.length],['衣装',nC,cos.length],['ごはん',nD,ZK_FOODS.length]].map(function(x){return'<button data-zk="'+x[0]+'" class="'+(x[0]===zkMode?'on':'')+'">'+x[0]+' '+x[1]+'/'+x[2]+'</button>'}).join('');
+  $('#zk-seg').innerHTML=[['衣装',nC,cos.length],['ごはん',nD,ZK_FOODS.length]].map(function(x){return'<button data-zk="'+x[0]+'" class="'+(x[0]===zkMode?'on':'')+'">'+x[0]+' '+x[1]+'/'+x[2]+'</button>'}).join('');
   var h='';
   if(zkMode==='すがた')h=forms.map(function(f,i){var k=f[0]+':'+f[1],sh=zkHas('forms',k+':shiny'),has=zkHas('forms',k)||sh;
     return zkCell(has,zkSvgForm(f[0],f[1],sh),'No.'+String(i+1).padStart(3,'0'),'data-zf="'+i+'"')}).join('');
@@ -1755,11 +1756,11 @@ function zkOpen(kind,i){
   var h='',has;
   if(kind==='f'){var f=zkForms()[i],k=f[0]+':'+f[1],sh=zkHas('forms',k+':shiny');has=zkHas('forms',k)||sh;var S=ZK_STAGE[f[0]],Bn=ZK_BRANCH[f[1]];
     h='<div class="zkno">No.'+String(i+1).padStart(3,'0')+'</div><div class="zkbig">'+zkSvgForm(f[0],f[1],sh)+'</div>'+
-      '<h3>'+(has?esc((f[0]>=2?Bn[0]+'の':'')+S[0]):'？？？')+'</h3><div class="note">'+(has?esc(S[1]+'ポケット'.slice(0,0)+'ペット'):'')+'</div>'+
-      (has?'<p class="zkt">'+esc(S[2])+(f[0]>=2?'<br>'+esc(Bn[1]):'')+'</p>'+(sh?'<p class="zkt"><b>金色</b>：100回に1回しか　会えない　すがた。</p>':''):'<p class="zkt">まだ　会ったことが　ない。架電と　アポで　育てると　会えるかも。</p>');}
+      '<h3>'+(has?esc(S[0]):'？？？')+'</h3><div class="note">'+(has?esc(S[1]+'ポケット'.slice(0,0)+'ペット'):'')+'</div>'+
+      (has?'<p class="zkt">'+esc(S[2])+'</p>'+(sh?'<p class="zkt"><b>金色</b>：100回に1回しか　会えない　すがた。</p>':''):'<p class="zkt">まだ　会ったことが　ない。架電と　アポで　育てると　会えるかも。</p>');}
   else if(kind==='c'){var n=COSTUMES[i][0],d=ZK_COSTUME[n]||['','','',''];has=zkHas('costumes',n);
     h='<div class="zkno">衣装 No.'+String(i+1).padStart(2,'0')+'</div><div class="zkbig">'+zkSvgCostume(n)+'</div><h3>'+(has?esc(n):'？？？')+'</h3><div class="note">'+(has?esc(d[0]):'')+'</div>'+
-      (has?'<dl class="info zkd"><dt>仕事の特徴</dt><dd>'+esc(d[1])+'</dd><dt>採用の悩み</dt><dd>'+esc(d[2])+'</dd><dt>やりがい</dt><dd>'+esc(d[3])+'</dd></dl>':'<p class="zkt">まだ　着たことが　ない。段階が　上がると　ランダムで　着がえる。</p>');}
+      (has?'<dl class="info zkd"><dt>仕事の特徴</dt><dd>'+esc(d[1])+'</dd><dt>採用の悩み</dt><dd>'+esc(d[2])+'</dd><dt>やりがい</dt><dd>'+esc(d[3])+'</dd></dl>':'<p class="zkt">まだ　着たことが　ない。月の　前半と　後半で　着がえる。</p>');}
   else{var m=ZK_FOODS[i],g=zkHas('foods',m+'（金）');has=zkHas('foods',m)||g;
     h='<div class="zkno">ごはん No.'+String(i+1).padStart(2,'0')+'</div><div class="zkbig">'+foodSvg(m,g)+'</div><h3>'+(has?esc(m):'？？？')+'</h3>'+
       (has?'<p class="zkt">'+esc(ZK_FOOD[m]||'')+'</p>'+(g?'<p class="zkt"><b>金色</b>も　食べたことが　ある！</p>':''):'<p class="zkt">まだ　食べたことが　ない。アポを　とると　ガチャで　当たる。</p>');}
