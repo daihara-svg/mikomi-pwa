@@ -249,6 +249,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 [hidden]{display:none!important}
 @media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
 @media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *){animation:none!important;transition:none!important}}
+.cpy{margin-left:6px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;vertical-align:middle}.cpy.ok{background:var(--mint);color:var(--mint-ink)}
 </style>
 </head>
 <body>
@@ -422,7 +423,7 @@ var lastUndo=null;     // {logId,name}
 var doneKeys={};       // 今日記録した会社（key）
 
 var TOUCH=['担当接触','資料送付','アポ獲得'];
-var RESULTS=['不在','受付NG','担当接触','資料送付','アポ獲得'];
+var RESULTS=['不在','受付NG','担当接触','アポ獲得']; // 資料送付は2026-12-03 相原さんの指示で外した
 
 /* SFで「かけてはいけない」か */
 function stopReason(p){
@@ -589,7 +590,7 @@ function openP(key){
   var s=p.sf,stop=stopReason(p);
   var ct=[];
   if(p.contact)ct.push('<dt>担当</dt><dd>'+esc(p.contact)+'</dd>');
-  if(p.tel)ct.push('<dt>電話</dt><dd><a href="tel:'+esc(String(p.tel).replace(/[^\d+]/g,''))+'">'+esc(p.tel)+'</a></dd>');
+  if(p.tel)ct.push('<dt>電話</dt><dd><a href="tel:'+esc(String(p.tel).replace(/[^\d+]/g,''))+'">'+esc(p.tel)+'</a> <button type="button" class="cpy" data-copytel="'+esc(p.tel)+'">コピー</button></dd>');
   if(p.customerId)ct.push('<dt>顧客ID</dt><dd>'+esc(p.customerId)+'</dd>');
   if(p.listSrc)ct.push('<dt>リスト先</dt><dd>'+esc(p.listSrc)+'</dd>');
   var sfHtml;
@@ -1004,6 +1005,7 @@ document.body.addEventListener('click',function(e){
   if((t=e.target.closest('nav [data-v]'))){go(t.dataset.v);return}
   if((t=e.target.closest('[data-p]'))){openP(t.dataset.p);return}
   if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
+  if((t=e.target.closest('[data-copytel]'))){var bt=t;copyText(bt.dataset.copytel).then(function(){bt.textContent='コピーしました';bt.classList.add('ok');setTimeout(function(){bt.textContent='コピー';bt.classList.remove('ok')},1500)},function(){bt.textContent='コピーできませんでした'});return}
   if((t=e.target.closest('[data-u]'))){undo(t.dataset.u);return}
   if((t=e.target.closest('[data-a]'))){listState.area=t.dataset.a;rListControls();loadList(true);return}
   if((t=e.target.closest('[data-s]'))){listState.status=t.dataset.s;rListControls();loadList(true);return}
