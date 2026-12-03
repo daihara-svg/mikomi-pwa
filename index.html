@@ -297,7 +297,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .pin{border:2px solid var(--pink);border-radius:14px;padding:8px 12px;font-size:18px;background:var(--bg);min-height:44px;width:min(100%,220px)}
 [hidden]{display:none!important}
 @media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
-@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *){animation:none!important;transition:none!important}}
 .cpy{margin-left:6px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;vertical-align:middle}.cpy.ok{background:var(--mint);color:var(--mint-ink)}
 .qd.wd{margin-top:8px}
 .gauge{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 auto 6px}
@@ -352,6 +352,60 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .zkt{text-align:left;line-height:1.7;margin:10px 0 0}
 .zkd{text-align:left;margin-top:10px}
 .zkt,.zkd dd{word-break:keep-all;overflow-wrap:anywhere}
+.season{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.season .sdeco{position:absolute;inset:0;width:100%;height:100%}
+.sfall i{position:absolute;top:-14px;animation-name:sfall;animation-timing-function:linear;animation-iteration-count:infinite}
+.sfall.snow i{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 3px #9fb8d8}
+.sfall.petal i{width:9px;height:6px;border-radius:60% 0;background:#ffc2d6}
+.sfall.leaf i{width:10px;height:7px;border-radius:0 70%;background:#f28c28}
+.sfall.rain i{width:2px;height:14px;background:#7aa7e0;opacity:.7}
+@keyframes sfall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(30px,360px) rotate(300deg)}}
+.lbub{position:absolute;left:0;transform:translateX(-50%);background:#fff;color:#3d1730;font-size:12px;font-weight:800;border-radius:12px;padding:4px 9px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.18);z-index:6;display:flex;gap:4px;align-items:center;animation:lbin .25s ease-out;pointer-events:none}
+.lbub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.lbub.zz2{background:#e9e4ff;color:#5a4aa8}.lbub.zz2::after{border-top-color:#e9e4ff}
+@keyframes lbin{from{opacity:0;transform:translateX(-50%) translateY(6px) scale(.8)}}
+.l-nap,.l-nap .facing,.l-study,.l-study .facing{animation-play-state:paused!important}
+.l-nap .pet svg{transform:rotate(-14deg) translateY(4%);transition:transform .4s}
+.l-study .pet svg{animation:lnod 1.2s ease-in-out infinite alternate}
+.l-run .pet svg{animation:lrun .16s ease-in-out infinite alternate}
+.l-jump .pet svg{animation:ljump .5s ease-out 3}
+.l-play .pet svg{animation:lplay .3s ease-in-out infinite alternate}
+@keyframes lnod{from{transform:rotate(0)}to{transform:rotate(6deg) translateY(2%)}}
+@keyframes lrun{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-8%) rotate(6deg)}}
+@keyframes ljump{0%,100%{transform:translateY(0)}50%{transform:translateY(-22%)}}
+@keyframes lplay{from{transform:rotate(-10deg) translateX(-4%)}to{transform:rotate(10deg) translateX(4%)}}
+.away{opacity:0!important;transition:opacity .4s}
+.party{position:absolute;left:0;right:0;bottom:18px;height:160px;z-index:5;pointer-events:none;animation:lpin .4s ease-out}
+@keyframes lpin{from{opacity:0}}
+.party .tbl{position:absolute;left:50%;bottom:0;width:220px;transform:translateX(-50%)}
+.party .seat{position:absolute;bottom:36px;width:60px;height:66px;display:flex;align-items:flex-end;transform:translateX(-50%);animation:lseat .5s ease-in-out infinite alternate}
+.party .seat>svg{max-height:66px}
+.party .seat svg{width:100%;height:auto;display:block}
+@keyframes lseat{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-8px)}}
+.party .party-say{left:50%;bottom:150px;z-index:8}
+.party{z-index:7}
+.game .seat{bottom:14px}
+.g-rope .rope{position:absolute;left:8%;right:8%;bottom:6px;width:84%;height:70px;transform-origin:50% 0;animation:lrope .6s ease-in-out infinite alternate}
+@keyframes lrope{from{transform:scaleY(1)}to{transform:scaleY(-1) translateY(-40px)}}
+.g-rope .jumper{animation:ljr .6s ease-in-out infinite alternate}
+@keyframes ljr{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-34px)}}
+.g-soccer .ball,.g-baseball .ball{position:absolute;width:18px;height:18px;bottom:16px}
+.g-soccer .ball{animation:lsoc 1.6s ease-in-out infinite alternate}
+@keyframes lsoc{from{left:18%}to{left:78%}}
+.g-soccer .goal{position:absolute;right:2%;bottom:10px;width:46px;height:46px}
+.g-soccer .kicker{animation:ljump .8s ease-in-out infinite}
+.g-baseball .bb{animation:lbb 1.8s ease-in infinite}
+@keyframes lbb{0%{left:22%;bottom:40px}55%{left:72%;bottom:34px}100%{left:110%;bottom:180px}}
+.g-baseball .bat{position:absolute;left:-10px;bottom:20px;width:34px;height:34px;transform-origin:80% 80%;animation:lbat 1.8s ease-in infinite}
+@keyframes lbat{0%,45%{transform:rotate(-40deg)}60%,100%{transform:rotate(60deg)}}
+.pets .party~*{}
+#pets-stage:has(.party) .season .sdeco{opacity:.15;transition:opacity .4s}
+.party .seat{bottom:46px!important}
+.game .seat{bottom:22px!important}
+.party .snm{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);font-size:10px;font-weight:800;white-space:nowrap;background:rgba(255,255,255,.9);color:#3d1730;border-radius:999px;padding:0 6px}
+.party .party-say{bottom:122px!important}
+.game .party-say{bottom:100px!important}
+.g-soccer .goal{right:4%}
 </style>
 </head>
 <body>
@@ -886,13 +940,19 @@ function shineSparks(){
 var petUid=0;
 /* ---------- ペットの種類・色・身に着けるもの ---------- */
 /* 色は6通り（null は段階ごとの標準色）。部のメンバーに期間ごとに重ならないように割り当てる */
-var PALS=[
- {n:'みどり',c:null,d:null,a:'#ff7aae'},
- {n:'そらいろ',c:'#8fd3ff',d:'#3f93c9',a:'#ffb84d'},
- {n:'さくら',c:'#ffb8d2',d:'#d9709a',a:'#5bc8ff'},
- {n:'みかん',c:'#ffc27a',d:'#d9803a',a:'#4fbf8f'},
- {n:'ラベンダー',c:'#cdb8ff',d:'#8a6fd1',a:'#ffd23f'},
- {n:'ミント',c:'#a3f0d6',d:'#3fae8a',a:'#ff8a5c'}
+var PALS=[ // パステルカラー12色（人×期間でランダムに決まる）
+ {n:'パステルピンク',c:'#ffc8dd',d:'#e08aac',a:'#5bc8ff'},
+ {n:'パステルブルー',c:'#bde0fe',d:'#6fa8d8',a:'#ffb84d'},
+ {n:'パステルミント',c:'#b9f2dc',d:'#5fbf9a',a:'#ff8a5c'},
+ {n:'パステルイエロー',c:'#fff1a8',d:'#d9bf4a',a:'#e0405a'},
+ {n:'パステルラベンダー',c:'#d9c8ff',d:'#9a82d8',a:'#ffd23f'},
+ {n:'パステルピーチ',c:'#ffd6b8',d:'#e09a6a',a:'#4fbf8f'},
+ {n:'パステルライム',c:'#ddf5b0',d:'#9cc75a',a:'#ff7aae'},
+ {n:'パステルアクア',c:'#b8f0f2',d:'#5ab8bf',a:'#ff8fb6'},
+ {n:'パステルコーラル',c:'#ffc2bd',d:'#e0827a',a:'#5bc8ff'},
+ {n:'パステルオレンジ',c:'#ffd59e',d:'#e0a050',a:'#7cd05a'},
+ {n:'パステルスカイ',c:'#c8e8ff',d:'#7fb0e0',a:'#ff9a52'},
+ {n:'パステルクリーム',c:'#fff6d6',d:'#d8c48a',a:'#ff7aae'}
 ];
 function strHash(t){var h=2166136261;t=String(t);for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function myPetOwner(){
@@ -906,7 +966,7 @@ function petVariant(o){
   var r=B&&B.goals&&B.goals.ranking,l=((r&&(r.periodMembers||r.members))||[]).map(function(m){return m.name});
   l.sort(function(a,b){return strHash(a+'|'+lab)-strHash(b+'|'+lab)});
   var idx=l.indexOf(owner);if(idx<0)idx=strHash(owner+'|'+lab);
-  var k=(idx+strHash(lab))%6;
+  var k=(idx*5+strHash(lab))%PALS.length; // 同じ期間の人どうしで色が重なりにくい
   var sp='blob',pal=PALS[k];
   return{species:sp,pal:pal,name:pal.n};
 }
@@ -1129,6 +1189,7 @@ function forestSvg(st,time){
   var hill=time==='night'?'#233d2a':time==='evening'?'#6aa25a':'#8fd06a';
   var ground=time==='night'?'#2c4a2a':time==='evening'?'#86c46a':'#a9e08a';
   var tree=time==='night'?'#1d3324':time==='evening'?'#3f7a3a':'#4caf50',tree2=time==='night'?'#25402c':time==='evening'?'#5a9a48':'#6cc24a';
+  var SE=seasonNow();if(time!=='night'){hill=SE.hill;ground=SE.ground;tree=SE.tree;tree2=SE.tree2}
   var s='<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient></defs>'+
     '<rect width="400" height="300" fill="url(#fsky)"/>';
   s+=time==='night'?'<circle cx="318" cy="74" r="16" fill="#fff6c8"/><circle cx="311" cy="70" r="14" fill="#1c2350"/>'+[[40,30],[90,60],[150,22],[220,48],[280,20],[380,80]].map(function(c){return'<circle cx="'+c[0]+'" cy="'+c[1]+'" r="1.6" fill="#fff"/>'}).join('')
@@ -1169,7 +1230,7 @@ function rPet(){
     $('#pet-hist').innerHTML='';return;
   }
   var st=petShown(),mood=p.mood||'ふつう',time=petTime(mood);
-  $('#pet-bg').innerHTML=forestSvg(st,time);
+  $('#pet-bg').innerHTML=forestSvg(st,time)+seasonFx(seasonNow());
   stage.classList.toggle('night',time==='night');
   if(!petBusy){drawPet(st,mood);w.classList.toggle('still',st===0||mood==='ねむい');w.classList.remove('sit')}
   var br=''; // 姿の分岐はなし
@@ -1444,7 +1505,7 @@ function rRank(){
   if(!src.length){$('#pets-body').innerHTML='';return}
   var n=src.length,cols=n>3?Math.ceil(n/2):n,rows=n>3?2:1;
   var field=src.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'ja')});
-  $('#pets-body').innerHTML='<div class="pets" id="pets-stage">'+field.map(function(m,i){
+  $('#pets-body').innerHTML='<div class="pets" id="pets-stage">'+seasonFx(seasonNow())+field.map(function(m,i){
     var st=m.pet?Math.max(0,Math.min(6,+m.pet.stage||0)):0;
     var size=Math.round(PET_SIZE[st]*(rows>1?.5:.62));
     var top=rows>1?(i<cols?172:298):230;
@@ -1786,6 +1847,150 @@ function zkSync(){
     (r.news||[]).forEach(function(n){toast('図鑑に新しく登録：'+(n.kind==='costumes'?n.key:n.kind==='forms'?'すがた':'ごはん'),{})});
   }).catch(function(){});
 }
+
+/* ---------- 季節の背景（月ごと）。色・飾り・降るもの ---------- */
+function seasonOf(m){
+  var K='stroke="#3d1730" stroke-width="2" stroke-linejoin="round"';
+  var c=function(x,y,r,f){return'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'" '+K+'/>'};
+  var p=function(d,f){return'<path d="'+d+'" fill="'+(f||'none')+'" '+K+'/>'};
+  var flowers=function(xs,y,col){return xs.map(function(x){return c(x,y,4,col)+c(x,y,1.6,'#ffd84a')}).join('')};
+  var S={
+    1:{n:'お正月',ground:'#eef4fb',hill:'#dbe7f3',tree:'#4f8f5a',tree2:'#6aa76f',fall:'snow',
+       deco:p('M320 262v-60l12-14v74z','#6cbf4a')+p('M336 262v-80l12-14v94z','#7cd05a')+p('M352 262v-66l12-14v80z','#6cbf4a')+p('M316 212q-14-10-6-24q6 12 18 12M370 206q14-10 6-24q-6 12-18 12','#2f7a3a')+p('M306 262h72l-6 24h-60z','#c98a4a')+p('M310 272h64','none')+c(314,224,6,'#e0405a')+c(372,224,6,'#e0405a')},
+    2:{n:'梅',ground:'#eef4fb',hill:'#dfe9f2',tree:'#5b8f5e',tree2:'#79aa6c',fall:'snow',
+       deco:p('M340 262q4-40-6-70M334 210q20-10 34-4M332 200q-18-6-28 2','none')+flowers([334,350,366,308,322],200,'#ff7aa2')+flowers([344,360],186,'#ff9cc2')},
+    3:{n:'春のはじまり',ground:'#c8eaa0',hill:'#a6dc7c',tree:'#5fb45a',tree2:'#88cc6a',fall:'petal',
+       deco:p('M30 262v-16M30 246q4-8 0-14q-4 6 0 14','#e8c48a')+p('M46 262v-12M46 250q3-6 0-10q-3 4 0 10','#e8c48a')+flowers([360,376,392],250,'#ffd1e0')},
+    4:{n:'桜',ground:'#bfe6a0',hill:'#a0d87c',tree:'#f7b6cc',tree2:'#ffd1e0',fall:'petal',
+       deco:p('M356 262v-46','#8a5a3a')+c(356,206,26,'#ffc2d6')+c(338,214,16,'#ffd1e0')+c(374,214,16,'#ffd1e0')},
+    5:{n:'こいのぼり',ground:'#a9e08a',hill:'#7cc95c',tree:'#3fa34a',tree2:'#5cc04a',fall:'none',
+       deco:p('M340 262V150','none')+p('M342 156h44l-8 8 8 8h-44z','#3d6fd8')+c(352,164,2.5,'#fff')+p('M342 178h38l-7 7 7 7h-38z','#e0405a')+c(352,185,2.5,'#fff')},
+    6:{n:'梅雨',ground:'#9fd48a',hill:'#7fbf70',tree:'#3d8f52',tree2:'#5aa865',fall:'rain',
+       deco:c(352,248,10,'#8aa8ff')+c(366,244,10,'#b88cff')+c(380,250,10,'#7cc4ff')+c(360,258,9,'#a7a0ff')+p('M300 120q30-16 60 0','#c9d3e8')},
+    7:{n:'夏のはじまり',ground:'#a6e07a',hill:'#7ccf55',tree:'#2f9a45',tree2:'#4fbf47',fall:'none',
+       deco:p('M360 262v-50','#4caf50')+c(360,206,12,'#ffd23f')+c(360,206,5,'#8a5a2b')+p('M384 262v-40','#4caf50')+c(384,216,10,'#ffd23f')+c(384,216,4,'#8a5a2b')+p('M30 262V170M30 190l14-8M30 206l-12-8','#4caf50')+'<rect x="40" y="176" width="6" height="12" fill="#ff8fb6"/><rect x="16" y="196" width="6" height="12" fill="#7ad3ff"/>'},
+    8:{n:'夏',ground:'#f3e2b0',hill:'#7ad3ff',tree:'#2f9a45',tree2:'#4fbf47',fall:'none',
+       deco:p('M0 222q50-8 100 0t100 0t100 0t100 0v34H0z','#57b8f0')+p('M0 234q50-6 100 0t100 0t100 0t100 0','none')+p('M346 208v58','none')+p('M306 212q40-40 80 0q-10-6-20 0q-10-6-20 0q-10-6-20 0q-10-6-20 0z','#ff7aae')+c(296,262,8,'#ffd23f')},
+    9:{n:'お月見',ground:'#cfe3a0',hill:'#b8cf7c',tree:'#6a9a4a',tree2:'#8fae5a',fall:'none',
+       deco:c(330,60,22,'#fff1a8')+p('M360 262q-4-40 10-70M370 262q4-36 20-60M350 262q-8-30 0-56','none')+p('M370 192q6-10 10-4M390 202q6-8 8-2M350 206q4-10 8-4','#e9d5a0')+c(306,252,6,'#fff')+c(318,252,6,'#fff')+c(312,244,6,'#fff')},
+    10:{n:'紅葉',ground:'#e9d08a',hill:'#d9a45a',tree:'#e0662f',tree2:'#f2a03a',fall:'leaf',
+       deco:p('M352 262q-16 0-16-14t16-14q16 0 16 14t-16 14z','#f28c28')+p('M352 234v-6','#4caf50')+p('M344 246h4l2-3 2 3h4M346 254q6 3 12 0','none')},
+    11:{n:'秋の深まり',ground:'#dcc08a',hill:'#c98f4a',tree:'#c0532a',tree2:'#d9822f',fall:'leaf',
+       deco:p('M350 262q-6-8 0-14q6 6 0 14z','#a8641d')+p('M346 250h8','#6b4a2b')+p('M370 262q-6-8 0-14q6 6 0 14z','#a8641d')+p('M366 250h8','#6b4a2b')},
+    12:{n:'冬',ground:'#f2f6fb',hill:'#dfe9f2',tree:'#2f7a4a',tree2:'#4f9a62',fall:'snow',
+       deco:p('M352 166l24 40h-12l18 30h-14l20 26h-72l20-26h-14l18-30h-12z','#2f8f4f')+p('M346 262h12v-8h-12z','#8a5a3a')+p('M352 160l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z','#ffd23f')+c(340,206,3,'#e0405a')+c(364,226,3,'#ffd23f')+c(344,240,3,'#7ad3ff')}
+  };
+  return S[m]||S[12];
+}
+function seasonNow(){var m=TODAY?+TODAY.slice(5,7):(new Date().getMonth()+1);return seasonOf(m)}
+/* 背景の上に重ねる飾りと、降るもの（雪・花びら・落ち葉・雨） */
+function seasonFx(se){
+  var h='<svg class="sdeco" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+se.deco+'</svg>';
+  if(se.fall&&se.fall!=='none'){h+='<div class="sfall '+se.fall+'" aria-hidden="true">';for(var i=0;i<14;i++)h+='<i style="left:'+(i*7+Math.random()*5).toFixed(1)+'%;animation-delay:-'+(Math.random()*8).toFixed(1)+'s;animation-duration:'+(6+Math.random()*5).toFixed(1)+'s"></i>';h+='</div>'}
+  return'<div class="season" title="'+esc(se.n)+'">'+h+'</div>';
+}
+
+/* ---------- ペットの暮らし（しゃべる・じゃれる・昼寝・勉強・走る・飲み会） ---------- */
+var LIFE_T=null;
+var LIFE_TALK=['あと1件！','受付、手ごわかった…','今日はアポとるぞ','おなかすいた〜','つぎ、どこかける？','メモ書いとこ','いい声出てる！','次回架電日、入れた？','ふぅ、ひと休み','きょうも　がんばろ'];
+var LIFE_STUDY=['トーク台本を　よんでる','業界ニュースを　チェック中','断り文句の　切り返しを　練習中','会社のHPを　しらべてる'];
+var BOOK_SVG='<svg viewBox="0 0 40 28" width="26" height="18"><path d="M20 6q-8-6-18-4v22q10-2 18 4q8-6 18-4V2q-10-2-18 4z" fill="#fff" stroke="#3d1730" stroke-width="2"/><path d="M20 6v22" stroke="#3d1730" stroke-width="2"/></svg>';
+function lifeHost(){
+  if(document.hidden)return null;
+  if(curView==='rank')return $('#pets-stage');
+  if(curView==='pet'&&!petBusy)return $('#pet-stage');
+  return null;
+}
+function lifeSize(w){var s=+w.getAttribute('data-sz');if(s)return s;var p=w.querySelector('.pet');return p?p.getBoundingClientRect().height:80}
+function lifeBubble(w,html,ms,cls){
+  var b=document.createElement('span');b.className='lbub'+(cls?' '+cls:'');b.innerHTML=html;
+  var inField=!!w.getAttribute('data-sz');
+  b.style.bottom=(inField?lifeSize(w)+18:lifeSize(w)+8)+'px';
+  w.appendChild(b);setTimeout(function(){b.remove()},ms);
+}
+function lifeAct(w,act){
+  var ms=act==='nap'?7000:act==='run'?3200:4200;
+  w.classList.add('lbusy','l-'+act);
+  if(act==='talk')lifeBubble(w,esc(LIFE_TALK[Math.floor(Math.random()*LIFE_TALK.length)]),ms);
+  if(act==='nap')lifeBubble(w,'Zzz…',ms,'zz2');
+  if(act==='study')lifeBubble(w,BOOK_SVG+' '+esc(LIFE_STUDY[Math.floor(Math.random()*LIFE_STUDY.length)]),ms);
+  if(act==='run')lifeBubble(w,'ダーッ！',1600);
+  if(act==='jump')lifeBubble(w,'♪',1800);
+  setTimeout(function(){w.classList.remove('lbusy','l-'+act)},ms);
+}
+/* 2匹がじゃれあう */
+function lifePlay(ws){
+  var a=ws.splice(Math.floor(Math.random()*ws.length),1)[0],b=ws[Math.floor(Math.random()*ws.length)];
+  [a,b].forEach(function(w){w.classList.add('lbusy','l-play')});
+  lifeBubble(a,'まてまて〜',3600);setTimeout(function(){lifeBubble(b,'きゃっきゃ',3000)},500);
+  setTimeout(function(){[a,b].forEach(function(w){w.classList.remove('lbusy','l-play')})},4200);
+}
+/* 何匹かで勝手に飲み会（ランキングの原っぱ） */
+function lifeParty(host,ws){
+  var n=Math.min(ws.length,2+Math.floor(Math.random()*3)),pick=[];
+  ws=ws.slice();while(pick.length<n&&ws.length)pick.push(ws.splice(Math.floor(Math.random()*ws.length),1)[0]);
+  var pt=document.createElement('div');pt.className='party';
+  var seats=pick.map(function(w,i){var pet=w.querySelector('.pet');var x=(i-(n-1)/2)*64;
+    var nm=w.querySelector('.nm2');return'<div class="seat" style="left:calc(50% + '+x+'px)">'+(pet?pet.innerHTML:'')+(nm?'<span class="snm">'+esc(nm.textContent)+'</span>':'')+'</div>'}).join('');
+  pt.innerHTML='<svg class="tbl" viewBox="0 0 220 70" aria-hidden="true"><rect x="10" y="22" width="200" height="14" rx="6" fill="#c98a4a" stroke="#3d1730" stroke-width="2.5"/>'+
+    '<path d="M30 36v30M190 36v30" stroke="#3d1730" stroke-width="5"/>'+
+    [50,90,130,170].slice(0,Math.max(2,n)).map(function(x){return'<rect x="'+(x-8)+'" y="2" width="16" height="20" rx="3" fill="#ffd23f" stroke="#3d1730" stroke-width="2"/><rect x="'+(x-8)+'" y="2" width="16" height="6" rx="3" fill="#fff"/>'}).join('')+
+    '<circle cx="110" cy="16" r="7" fill="#e0662f" stroke="#3d1730" stroke-width="2"/></svg>'+seats+'<span class="lbub party-say">かんぱーい！</span>';
+  pick.forEach(function(w){w.classList.add('lbusy','away')});
+  host.appendChild(pt);
+  var lines=['きょうもおつかれ〜','アポとれた人、えらい！','あしたもかけよ','もう1杯！'];
+  setTimeout(function(){var s=pt.querySelector('.party-say');if(s)s.textContent=lines[Math.floor(Math.random()*lines.length)]},2600);
+  setTimeout(function(){pt.remove();pick.forEach(function(w){w.classList.remove('lbusy','away')})},7000);
+}
+
+/* 何匹かで遊ぶ場面（大縄・サッカー・野球） */
+function lifeGame(host,ws,kind){
+  var need={rope:3,soccer:2,baseball:2}[kind]||2,pick=[];
+  ws=ws.slice();while(pick.length<Math.min(4,Math.max(need,ws.length>=4?4:ws.length))&&ws.length)pick.push(ws.splice(Math.floor(Math.random()*ws.length),1)[0]);
+  if(pick.length<need)return false;
+  var pets=pick.map(function(w){var pe=w.querySelector('.pet'),nm=w.querySelector('.nm2');return(pe?pe.innerHTML:'')+(nm?'<span class="snm">'+esc(nm.textContent)+'</span>':'')});
+  var g=document.createElement('div');g.className='party game g-'+kind;var h='',say='';
+  if(kind==='rope'){
+    h='<div class="seat" style="left:12%">'+pets[0]+'</div><div class="seat" style="left:88%">'+pets[1]+'</div>'+
+      pets.slice(2).map(function(x,i){return'<div class="seat jumper" style="left:calc(50% + '+((i-(pets.length-3)/2)*56)+'px)">'+x+'</div>'}).join('')+
+      '<svg class="rope" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><path d="M10 20Q150 110 290 20" fill="none" stroke="#e0405a" stroke-width="5" stroke-linecap="round"/></svg>';
+    say='いーち、にーい、さーん！';
+  }else if(kind==='soccer'){
+    h=pets.map(function(x,i){return'<div class="seat kicker" style="left:'+(15+i*(70/(pets.length-1)))+'%">'+x+'</div>'}).join('')+
+      '<svg class="ball" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#fff" stroke="#3d1730" stroke-width="2"/><path d="M10 5l4 3-1.5 4.5h-5L6 8z" fill="#3d1730"/></svg>'+
+      '<svg class="goal" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 38V6h32v32" fill="none" stroke="#fff" stroke-width="4"/><path d="M4 6l8 8h16l8-8M12 14v24M28 14v24" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/></svg>';
+    say='パス！パス！';
+  }else{
+    h='<div class="seat pitcher" style="left:18%">'+pets[0]+'</div><div class="seat batter" style="left:78%">'+pets[1]+
+      '<svg class="bat" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34L32 8" stroke="#c9915a" stroke-width="6" stroke-linecap="round"/><path d="M6 34L32 8" stroke="#3d1730" stroke-width="1.5" fill="none" opacity=".5"/></svg></div>'+
+      pets.slice(2).map(function(x,i){return'<div class="seat" style="left:'+(40+i*16)+'%">'+x+'</div>'}).join('')+
+      '<svg class="ball bb" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="#fff" stroke="#3d1730" stroke-width="2"/><path d="M5 6q3 4 0 8M15 6q-3 4 0 8" stroke="#e0405a" stroke-width="1.5" fill="none"/></svg>';
+    say='ピッチャー、振りかぶって…';
+  }
+  g.innerHTML=h+'<span class="lbub party-say">'+say+'</span>';
+  pick.forEach(function(w){w.classList.add('lbusy','away')});
+  host.appendChild(g);
+  var next={rope:'ろーく、なーな…まだいける！',soccer:'シュート！ ゴール！',baseball:'カキーン！ ホームラン！'}[kind];
+  setTimeout(function(){var s=g.querySelector('.party-say');if(s)s.textContent=next},3200);
+  setTimeout(function(){g.remove();pick.forEach(function(w){w.classList.remove('lbusy','away')})},7600);
+  return true;
+}
+function lifeTick(){
+  var host=lifeHost();if(!host)return;
+  var ws=[].slice.call(host.querySelectorAll('.walker')).filter(function(w){return!w.classList.contains('lbusy')&&!w.classList.contains('still')});
+  if(!ws.length)return;
+  var r=Math.random(),many=host.id==='pets-stage'&&ws.length>=2;
+  if(many&&r<0.22&&!host.querySelector('.party')){
+    var k=['party','rope','soccer','baseball'][Math.floor(Math.random()*4)];
+    if(k==='party'){lifeParty(host,ws);return}
+    if(lifeGame(host,ws,k))return;
+  }
+  if(many&&r<0.38){lifePlay(ws);return}
+  var acts=['talk','talk','nap','study','run','jump'];
+  lifeAct(ws[Math.floor(Math.random()*ws.length)],acts[Math.floor(Math.random()*acts.length)]);
+}
+function lifeStart(){clearInterval(LIFE_T);LIFE_T=setInterval(lifeTick,3000)}
+lifeStart();
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
   clearInterval(gT);
