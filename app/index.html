@@ -338,6 +338,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .eatsc .tap{font-size:13px;opacity:.7}
 .goldfood{border-radius:50%;background:radial-gradient(circle,#fff7c2 0 35%,#ffd84a 36% 60%,transparent 62%);filter:drop-shadow(0 0 10px #ffc443) saturate(1.2)}
 .gacha svg:not(.cap){width:110px;height:110px}
+.fab2{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 132px);background:#fff;color:var(--pink-d);border:2px solid var(--pink)}
 </style>
 </head>
 <body>
@@ -446,6 +447,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
   </section>
 </main>
 
+<button type="button" id="add-fab" class="fab fab2" aria-label="見込みを追加">＋ 見込み追加</button>
 <button type="button" id="apo-fab" class="fab" aria-label="アポ獲得を記録">＋ アポ獲得</button>
 <nav aria-label="メニュー">
   <button data-v="pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7c-4.5 0-7 3.2-7 7s2.6 6 7 6 7-2.2 7-6-2.5-7-7-7z"/><path d="M12 7c0-2 1-3.5 3-4M12 7c-.5-1.6-1.6-2.6-3.2-2.8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>ペット</button>
@@ -1602,6 +1604,41 @@ function eatScene(g){
   var done=function(){if(!el.parentNode)return;el.remove();if(lastUndo)toast(lastUndo.name+'：アポ獲得',{action:'元に戻す',fn:function(){undo(lastUndo.logId)}})};
   el.onclick=done;setTimeout(done,7000);
 }
+
+/* ---------- 見込みの新規登録（Salesforce から直接かけて、次もかけたい会社） ---------- */
+function openAdd(){
+  $('#sheet').innerHTML='<h3>見込みを追加</h3><div class="note">リストにない会社を、次にかける予定と一緒に登録します。すでにリストにある会社なら、その会社の次回架電日を更新します。</div>'+
+    '<div class="lbl">顧客ID（必須）</div><input id="ad-id" class="search" style="width:100%" maxlength="30" placeholder="例：SPO0012345 / LC00000000123456" autocapitalize="characters">'+
+    '<div class="lbl">会社名</div><input id="ad-name" class="search" style="width:100%" maxlength="100" placeholder="例：株式会社〇〇">'+
+    '<div class="lbl">次回架電日（必須）</div><div class="qd">'+[['明日',1],['3日後',3],['1週間後',7]].map(function(x){return'<button data-an="'+x[1]+'">'+x[0]+'</button>'}).join('')+
+    '<input type="date" id="ad-next" aria-label="日付を指定"></div>'+
+    '<div class="qd wd">'+[1,2,3,4,5].map(function(w){return'<button data-awd="'+w+'">次の'+W[w]+'曜</button>'}).join('')+'</div>'+
+    '<div class="lbl">メモ</div><textarea id="ad-memo" maxlength="1000" placeholder="担当者名・話した内容など"></textarea>'+
+    '<div class="err" id="aderr"></div><div class="row"><button class="btn s" id="cl">閉じる</button><button class="btn p" id="sv">登録する</button></div>';
+  openOv();
+  $('#cl').onclick=closeOv;
+  $$('#sheet [data-an]').forEach(function(b){b.onclick=function(){$('#ad-next').value=addB(+b.dataset.an);$$('#sheet [data-an],#sheet [data-awd]').forEach(function(y){y.classList.toggle('on',y===b)})}});
+  $$('#sheet [data-awd]').forEach(function(b){b.onclick=function(){var x=new Date(T0),w=+b.dataset.awd;do{x.setDate(x.getDate()+1)}while(x.getDay()!==w);$('#ad-next').value=ymd(x);$$('#sheet [data-an],#sheet [data-awd]').forEach(function(y){y.classList.toggle('on',y===b)})}});
+  $('#sv').onclick=function(){
+    if(busy)return;
+    var id=$('#ad-id').value.trim(),nx=$('#ad-next').value;
+    if(!id){$('#aderr').textContent='顧客IDを入れてください';return}
+    if(!nx){$('#aderr').textContent='次回架電日を入れてください';return}
+    busy=true;var btn=$('#sv');btn.disabled=true;btn.textContent='登録中…';$('#aderr').textContent='';
+    call('addProspect',{customerId:id,name:$('#ad-name').value.trim(),next:nx,memo:$('#ad-memo').value}).then(function(r){
+      busy=false;
+      if(!r||r.ok===false){btn.disabled=false;btn.textContent='登録する';$('#aderr').textContent=(r&&r.message)||failMsg(r);return}
+      closeOv();
+      var p=r.prospect;
+      if(p&&p.next&&p.next<=TODAY&&!(B.todayCalls||[]).some(function(x){return x.key===p.key})){B.todayCalls=(B.todayCalls||[]).concat([p])}
+      else if(p)replaceP(p,p.key);
+      render();if(curView==='list'){listLoaded=false;go('list')}
+      lastUndo=r.logId?{logId:r.logId,name:(p&&p.name)||id}:null;
+      toast(r.existed?(r.message||'次回架電日を更新しました'):((p&&p.name)||id)+'を見込みに追加しました（'+md(nx)+'）',lastUndo?{action:'元に戻す',fn:function(){undo(lastUndo.logId)}}:{});
+    }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='登録する';$('#aderr').textContent=errMsg(e)});
+  };
+}
+$('#add-fab').onclick=openAdd;
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
   clearInterval(gT);

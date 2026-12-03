@@ -143,6 +143,15 @@
       var i = P.findIndex(function (x) { return x.key === l._key; }); P[i] = l._prev; l.undone = true;
       return { ok: true, prospect: P[i], goals: goals(0) };
     },
+    addProspect: function (r) {
+      r = r || {}; var cid = String(r.customerId || '').trim();
+      if (!cid) return { ok: false, code: 'ERROR', message: '顧客IDを入れてください（英数字）' };
+      var ex = P.filter(function (x) { return x.customerId === cid; })[0];
+      if (ex) { ex.next = r.next; return { ok: true, existed: true, message: '「' + ex.sheet + '」にある会社なので、次回架電日を更新しました', prospect: ex, logId: null }; }
+      var row = P.length + 2, p = { key: 'アプリ追加!' + row, sheet: 'アプリ追加', row: row, rowCheckId: cid, area: 'アプリ追加', kb: '', customerId: cid, name: String(r.name || '').trim() || cid,
+        addr: '', contact: null, tel: null, listSrc: null, memo: r.memo || '', next: r.next, called: false, touched: false, ng: false, ngSupported: false, lastResult: null, sf: null };
+      P.push(p); return { ok: true, existed: false, prospect: p, logId: null };
+    },
     addApo: function (r) {
       r = r || {}; var id = 'demo' + (++seq), name = String(r.name || '').trim() || '（会社名なし）';
       var l = { id: id, time: hm(), name: name, result: 'アポ獲得', memo: r.memo || '', next: null, undone: false, _apo: true };
