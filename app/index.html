@@ -406,6 +406,9 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .party .party-say{bottom:122px!important}
 .game .party-say{bottom:100px!important}
 .g-soccer .goal{right:4%}
+.g-sit .seat{animation:none!important;bottom:22px!important}
+.g-sit .seat>svg{transform:scaleY(.9);transform-origin:50% 100%}
+.l-nap .pet svg{transform:rotate(-14deg) translateY(4%) scaleY(.92)}
 </style>
 </head>
 <body>
@@ -1976,20 +1979,27 @@ function lifeGame(host,ws,kind){
   return true;
 }
 function lifeTick(){
-  var host=lifeHost();if(!host)return;
+  // ふだんはとことこ歩くだけ。ときどき寝る、ときどき2匹がとなりに座る。吹き出し・遊びの場面は出さない（2026-12-04 指示）
+  var host=lifeHost();if(!host||Math.random()>0.35)return;
   var ws=[].slice.call(host.querySelectorAll('.walker')).filter(function(w){return!w.classList.contains('lbusy')&&!w.classList.contains('still')});
   if(!ws.length)return;
-  var r=Math.random(),many=host.id==='pets-stage'&&ws.length>=2;
-  if(many&&r<0.22&&!host.querySelector('.party')){
-    var k=['party','rope','soccer','baseball'][Math.floor(Math.random()*4)];
-    if(k==='party'){lifeParty(host,ws);return}
-    if(lifeGame(host,ws,k))return;
-  }
-  if(many&&r<0.38){lifePlay(ws);return}
-  var acts=['talk','talk','nap','study','run','jump'];
-  lifeAct(ws[Math.floor(Math.random()*ws.length)],acts[Math.floor(Math.random()*acts.length)]);
+  if(host.id==='pets-stage'&&ws.length>=2&&Math.random()<0.35&&!host.querySelector('.party')){lifeSit(host,ws);return}
+  var w=ws[Math.floor(Math.random()*ws.length)];
+  w.classList.add('lbusy','l-nap');
+  setTimeout(function(){w.classList.remove('lbusy','l-nap')},9000);
 }
-function lifeStart(){clearInterval(LIFE_T);LIFE_T=setInterval(lifeTick,3000)}
+/* 2匹がとなりで座る */
+function lifeSit(host,ws){
+  ws=ws.slice();var a=ws.splice(Math.floor(Math.random()*ws.length),1)[0],b=ws[Math.floor(Math.random()*ws.length)];
+  var cell=function(w,x){var pe=w.querySelector('.pet'),nm=w.querySelector('.nm2');return'<div class="seat sit" style="left:calc('+x+')">'+(pe?pe.innerHTML:'')+(nm?'<span class="snm">'+esc(nm.textContent)+'</span>':'')+'</div>'};
+  var g=document.createElement('div');g.className='party game g-sit';
+  var at=20+Math.floor(Math.random()*50);
+  g.innerHTML=cell(a,at+'% - 30px')+cell(b,at+'% + 30px');
+  [a,b].forEach(function(w){w.classList.add('lbusy','away')});
+  host.appendChild(g);
+  setTimeout(function(){g.remove();[a,b].forEach(function(w){w.classList.remove('lbusy','away')})},10000);
+}
+function lifeStart(){clearInterval(LIFE_T);LIFE_T=setInterval(lifeTick,5000)}
 lifeStart();
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
