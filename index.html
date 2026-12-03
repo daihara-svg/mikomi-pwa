@@ -256,6 +256,24 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .gcell i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#ff9cc2,var(--pink),#ffc443);transition:width .12s linear}
 .gcap{width:7px;height:14px;border-radius:0 4px 4px 0;background:var(--pink)}
 .gpct{font-weight:800;font-size:22px;color:var(--pink-d);margin-bottom:4px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);z-index:6;border-radius:999px;padding:12px 18px;font-weight:800;font-size:15px;background:var(--honey);color:#3d1730;box-shadow:0 8px 22px rgba(226,61,127,.3)}
+.fab:active{transform:scale(.96)}
+.gacha{position:fixed;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:10px;background:rgba(60,10,35,.72);color:#fff;text-align:center;padding:20px}
+.gacha .cap{width:150px;height:150px;animation:gshake .18s ease-in-out 6 alternate}
+.gacha.open .cap{animation:gpop .45s ease-out forwards}
+@keyframes gshake{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes gpop{to{transform:scale(1.3);opacity:0}}
+.gacha .res{display:none;gap:6px;justify-items:center}
+.gacha.open .res{display:grid;animation:gin .4s ease-out}
+@keyframes gin{from{transform:scale(.6);opacity:0}}
+.gacha .st{font-size:34px;letter-spacing:4px;color:var(--honey);text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.gacha .tn{font-weight:800;font-size:18px}
+.gacha .fd{font-weight:800;font-size:clamp(28px,8vw,44px)}
+.gacha .ur{font-weight:900;font-size:clamp(34px,11vw,64px);color:var(--honey);text-shadow:0 0 18px #fff,0 0 30px var(--pink);animation:gur .5s ease-in-out infinite alternate}
+@keyframes gur{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.12) rotate(3deg)}}
+.gacha .tap{font-size:13px;opacity:.85;margin-top:8px}
+.spark{position:fixed;z-index:31;width:10px;height:10px;pointer-events:none;background:radial-gradient(circle,#fff 0 30%,var(--honey) 31% 60%,transparent 61%);animation:spark 1.6s ease-out forwards}
+@keyframes spark{0%{transform:scale(0) rotate(0)}40%{transform:scale(1.6) rotate(90deg)}100%{transform:scale(0) rotate(180deg);opacity:0}}
 </style>
 </head>
 <body>
@@ -269,7 +287,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
       <h1 id="headline">今日の架電、はじめましょう</h1>
       <div class="pills">
         <span class="pill"><b id="s-call">0</b>件 架電</span>
-        <span class="pill"><b id="s-touch">0</b>件 担当接触</span>
+        <span class="pill" hidden><b id="s-touch">0</b>件 担当接触</span>
         <span class="pill"><b id="s-apo">0</b>件 アポ</span>
       </div>
       <p class="hello" id="s-src" style="font-size:12px;margin-top:8px"></p>
@@ -361,6 +379,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
   </section>
 </main>
 
+<button type="button" id="apo-fab" class="fab" aria-label="アポ獲得を記録">＋ アポ獲得</button>
 <nav aria-label="メニュー">
   <button data-v="pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7c-4.5 0-7 3.2-7 7s2.6 6 7 6 7-2.2 7-6-2.5-7-7-7z"/><path d="M12 7c0-2 1-3.5 3-4M12 7c-.5-1.6-1.6-2.6-3.2-2.8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>ペット</button>
   <button data-v="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>ランキング</button>
@@ -659,7 +678,7 @@ function openP(key){
       var msg=(sel.r?p.name+'：'+sel.r:'保存しました')+(r.relocated?'（行の位置が変わっていたため探し直して保存）':'');
       lastUndo=r.logId?{logId:r.logId,name:p.name}:null;
       toast(msg,lastUndo?{action:'元に戻す',fn:function(){undo(lastUndo.logId)}}:{});
-      if(sel.r==='アポ獲得')party();
+      if(r.gacha)showGacha(r.gacha);else if(sel.r==='アポ獲得')party();
     }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='記録する';$('#perr').textContent=errMsg(e)});
   };
 }
@@ -1027,7 +1046,7 @@ $('#q').addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(funct
 $('#more').onclick=function(){if(!listState.loading)loadList(false)};
 $('#copy-log').onclick=function(){
   var lg=liveLog();
-  var txt='【'+md(TODAY)+' 架電報告】架電'+lg.length+'件／担当接触'+$('#s-touch').textContent+'件／アポ'+$('#s-apo').textContent+'件\n'+
+  var txt='【'+md(TODAY)+' 架電報告】架電'+$('#s-call').textContent+'件／アポ'+$('#s-apo').textContent+'件\n'+
     lg.map(function(l){return'・'+l.name+'：'+l.result+(l.memo?'（'+l.memo+'）':'')}).join('\n');
   copyText(txt).then(function(){toast('日報をコピーしました',{})},function(){toast('コピーできませんでした',{bad:true})});
 };
@@ -1043,6 +1062,48 @@ function copyText(txt){
   });
 }
 
+
+/* ---------- リスト外のアポ獲得（右下に常駐するボタン） ---------- */
+function openApo(){
+  $('#sheet').innerHTML='<h3>アポ獲得を記録</h3><div class="note">リストにない会社（Salesforce から直接かけた場合など）のアポを記録します。</div>'+
+    '<div class="lbl">会社名（なくても可）</div><input id="apo-name" class="search" style="width:100%" maxlength="80" placeholder="例：株式会社〇〇">'+
+    '<div class="lbl">メモ</div><textarea id="apo-memo" maxlength="500" placeholder="日時・担当者など"></textarea>'+
+    '<div class="err" id="aerr"></div><div class="row"><button class="btn s" id="cl">閉じる</button><button class="btn p" id="sv">アポ獲得を記録</button></div>';
+  openOv();
+  $('#cl').onclick=closeOv;
+  $('#sv').onclick=function(){
+    if(busy)return;busy=true;var btn=$('#sv');btn.disabled=true;btn.textContent='保存中…';
+    var name=$('#apo-name').value.trim();
+    call('addApo',{name:name,memo:$('#apo-memo').value}).then(function(r){
+      busy=false;
+      if(!r||r.ok===false){btn.disabled=false;btn.textContent='アポ獲得を記録';$('#aerr').textContent=failMsg(r);return}
+      B.todayLog=(B.todayLog||[]).concat([r.log]);
+      if(r.goals)applyGoals(r.goals);
+      closeOv();render();
+      lastUndo={logId:r.logId,name:r.log.name};
+      toast((name||'リスト外')+'：アポ獲得',{action:'元に戻す',fn:function(){undo(r.logId)}});
+      if(r.gacha)showGacha(r.gacha);else party();
+    }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='アポ獲得を記録';$('#aerr').textContent=errMsg(e)});
+  };
+}
+$('#apo-fab').onclick=openApo;
+
+/* ---------- アポ獲得ガチャ（5段階）。★5 は「超激レア！」と画面いっぱいのきらきら ---------- */
+function sparkleScreen(n){
+  for(var i=0;i<n;i++){(function(k){setTimeout(function(){var e=document.createElement('i');e.className='spark';
+    var z=10+Math.random()*22;e.style.width=e.style.height=z+'px';e.style.left=Math.random()*innerWidth+'px';e.style.top=Math.random()*innerHeight+'px';
+    document.body.appendChild(e);setTimeout(function(){e.remove()},1700)},k*25)})(i)}
+}
+function showGacha(g){
+  var colors={5:'#ffc443',4:'#ff5c9a',3:'#7ad3ff',2:'#9be37a',1:'#d9c3ff'};
+  var el=document.createElement('div');el.className='gacha';
+  el.innerHTML='<svg class="cap" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#fff"/><path d="M6 50a44 44 0 0 1 88 0z" fill="'+colors[g.tier]+'"/><circle cx="50" cy="50" r="44" fill="none" stroke="#3d1730" stroke-width="4"/><line x1="6" y1="50" x2="94" y2="50" stroke="#3d1730" stroke-width="4"/><circle cx="50" cy="50" r="9" fill="#fff" stroke="#3d1730" stroke-width="4"/></svg>'+
+    '<div class="res">'+(g.tier===5?'<div class="ur">超激レア！</div>':'')+'<div class="st">'+'★'.repeat(g.tier)+'<span style="opacity:.3">'+'★'.repeat(5-g.tier)+'</span></div>'+
+    '<div class="tn">'+esc(g.tierName)+'</div><div class="fd">'+esc(g.food)+'</div><div>をゲット！ もぐもぐ</div><div class="tap">タップで閉じる</div></div>';
+  document.body.appendChild(el);
+  setTimeout(function(){el.classList.add('open');if(g.tier>=5){sparkleScreen(90);party()}else if(g.tier>=4){sparkleScreen(30)}},1200);
+  el.onclick=function(){if(el.classList.contains('open'))el.remove()};
+}
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
   clearInterval(gT);

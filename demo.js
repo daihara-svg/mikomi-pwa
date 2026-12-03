@@ -38,6 +38,8 @@
       result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1) };
   });
   var logs = [], seq = 0;
+  var GACHA = [[5, '伝説のごちそう', 0.03, ['おすし（まぐろ）', 'メロン']], [4, 'ごちそう', 0.12, ['ハンバーガー', 'ショートケーキ']], [3, 'ちょっといいごはん', 0.25, ['カレーライス', 'ラーメン']], [2, 'ふつうのごはん', 0.35, ['おにぎり', 'うどん']], [1, 'かるいおやつ', 0.25, ['だんご', 'りんご']]];
+  function demoGacha() { var r = Math.random(), a = 0; for (var i = 0; i < GACHA.length; i++) { a += GACHA[i][2]; if (r < a) break; } var g = GACHA[Math.min(i, 4)]; return { tier: g[0], tierName: g[1], food: g[3][Math.floor(Math.random() * g[3].length)], stars: g[0] }; }
   var zoomCalls = 37;
   var pet = { total: 642, hist: [] };
   for (var k = 13; k >= 1; k--) pet.hist.push({ date: addDays(-k), count: 30 + ((k * 17) % 50) });
@@ -131,14 +133,21 @@
       var id = 'demo' + (++seq);
       logs.push({ id: id, time: hm(), name: p.name, result: r.result || null, memo: p.memo, next: p.next, undone: false, _prev: prev, _key: p.key });
       if (r.result) lastFed = Date.now();
-      return { ok: true, logId: id, relocated: false, prospect: p, goals: goals(r.result ? 1 : 0) };
+      return { ok: true, logId: id, relocated: false, prospect: p, goals: goals(r.result ? 1 : 0), gacha: r.result === 'アポ獲得' ? demoGacha() : null };
     },
     undoCall: function (id) {
       var l = logs.filter(function (x) { return x.id === id; })[0]; if (!l || l.undone) return { ok: false, code: 'ERROR', message: '戻せません' };
+      if (l._apo) { l.undone = true; return { ok: true, prospect: null, goals: goals(0) }; }
       var later = logs.some(function (x) { return !x.undone && x._key === l._key && x !== l && logs.indexOf(x) > logs.indexOf(l); });
       if (later) return { ok: false, code: 'CONFLICT' };
       var i = P.findIndex(function (x) { return x.key === l._key; }); P[i] = l._prev; l.undone = true;
       return { ok: true, prospect: P[i], goals: goals(0) };
+    },
+    addApo: function (r) {
+      r = r || {}; var id = 'demo' + (++seq), name = String(r.name || '').trim() || '（会社名なし）';
+      var l = { id: id, time: hm(), name: name, result: 'アポ獲得', memo: r.memo || '', next: null, undone: false, _apo: true };
+      logs.push(l); lastFed = Date.now();
+      return { ok: true, gacha: demoGacha(), logId: id, log: { id: id, time: l.time, name: name, result: 'アポ獲得', memo: l.memo, next: null, undone: false }, goals: goals(0) };
     },
     setPetName: function (n) {
       n = String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
