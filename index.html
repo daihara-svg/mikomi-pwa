@@ -423,6 +423,13 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .l-sit .pet svg{transform:scaleY(.88);transform-origin:50% 100%}
 .l-hop .pet svg{animation:ljump .7s ease-in-out infinite}
 .streak{display:inline-block;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800}
+.mgrt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.mgrt th,.mgrt td{padding:6px 4px;border-bottom:1px dashed var(--line);text-align:left}
+.mgrt th{font-size:12px;color:var(--sub)}
+.mgrt .n{text-align:right;white-space:nowrap}
+.mgrr{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mgrr li{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
+.mgrr b{display:block;margin:4px 0 2px}
 </style>
 </head>
 <body>
@@ -482,6 +489,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
   </section>
 
   <section id="v-pet" class="view" hidden>
+    <div class="panel" id="mgr-panel" hidden></div>
     <div class="panel">
       <div class="petstage" id="pet-stage">
         <div class="petbg" id="pet-bg"></div>
@@ -2027,6 +2035,32 @@ function lifeSit(host,ws){
 }
 function lifeStart(){clearInterval(LIFE_T);LIFE_T=setInterval(lifeTick,5000)}
 lifeStart();
+
+/* ---------- マネージャー版（架電しない監督者） ---------- */
+function isMgr(){return!!(B&&B.role==='manager')}
+function applyRole(){
+  var m=isMgr();
+  $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank'].indexOf(b.dataset.v)<0});
+  ['#apo-fab','#add-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=m});
+  $('#mgr-panel').hidden=!m;
+  if(m){if(['pet','rank'].indexOf(curView)<0)curView='pet';rMgr()}
+}
+function rMgr(){
+  var g=B.mgr;if(!g)return;
+  var L=g.labels,W=g.weight,keys=['mail','apo','review','meeting','accompany'];
+  var rows=keys.map(function(k){return'<tr><td>'+esc(L[k])+'</td><td class="n">'+esc(g.today[k]||0)+'</td><td class="n">'+esc(g.sum[k]||0)+'</td><td class="n">×'+esc(W[k])+'</td><td class="n"><b>'+esc((g.sum[k]||0)*W[k])+'</b></td></tr>'}).join('');
+  var rm=(g.reminders||[]).map(function(x){
+    return'<li><div class="chips"><span class="chip">'+esc(x.member)+'</span><span class="chip y">'+esc(x.why)+'</span>'+(x.status?'<span class="chip">'+esc(x.status)+'</span>':'')+'</div>'+
+      '<b>'+esc(x.name)+'</b><div class="note">'+(x.due?'予定 '+esc(md(x.due))+'　':'')+(x.lastTouch?'最終接点 '+esc(md(x.lastTouch)):'')+'</div>'+(x.latest?'<div class="note">'+esc(x.latest)+'</div>':'')+'</li>'}).join('');
+  $('#mgr-panel').innerHTML='<div class="ph"><h2>'+esc(g.name)+'さんのペットの育ち方</h2><span class="note">'+esc(g.period.label)+'</span></div>'+
+    '<div class="note">送ったメール（一斉送信を除く）・アポ・振り返り・商談・同行商談のポイントで育ちます。'+esc(g.max)+'ポイントでレジェンドです。</div>'+
+    '<table class="mgrt"><thead><tr><th></th><th>今日</th><th>期間</th><th>点</th><th>ポイント</th></tr></thead><tbody>'+rows+'</tbody>'+
+    '<tfoot><tr><td>合計</td><td></td><td></td><td></td><td class="n"><b>'+esc(g.points)+'</b> / '+esc(g.max)+'</td></tr></tfoot></table>'+
+    (g.mailReady?'':'<div class="note" style="margin-top:6px">メールの数はまだ届いていません（メール集計の設定がまだのようです）。</div>')+
+    (g.kpiError?'<div class="note">KPIシート：'+esc(g.kpiError)+'</div>':'')+
+    '<div class="ph" style="margin-top:16px"><h2>掘り起こしリマインド</h2><span class="note">メンバーの過去商談管理から</span></div>'+
+    (rm?'<ul class="mgrr">'+rm+'</ul>':empty('いま声をかける案件はありません',''));
+}
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
   clearInterval(gT);
@@ -2061,7 +2095,7 @@ function start(r){
   var sk=r.streak;
   $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+(sk&&sk.days?'　<span class="streak">連続 '+esc(sk.days)+' 営業日ログイン'+(sk.best>sk.days?'（最長 '+esc(sk.best)+'）':'')+'</span>':'')+'<br>'+who+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
-  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();go(curView);});
+  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();applyRole();go(curView);});
 }
 /* 読み込みの充電ゲージ：届くまでは95%に向かってだんだん増え、届いたら100%にしてから画面を出す */
 var gT=null,gP=0;

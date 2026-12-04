@@ -113,6 +113,18 @@
   }
   var API = {
     getBootstrap: function () {
+      if (/[?&]mgr\b/.test(location.search)) {
+        var g0 = goals(0), sum = { mail: 86, apo: 3, review: 4, meeting: 9, accompany: 5 }, W = { mail: 1, apo: 10, review: 5, meeting: 8, accompany: 4 }, pts = 0;
+        Object.keys(W).forEach(function (k) { pts += sum[k] * W[k]; });
+        var st = Math.min(6, Math.floor(pts * 6 / 440));
+        g0.pet = Object.assign({}, g0.pet, { name: 'マネージャーのペット', stage: st, stageName: STAGES[st][0], total: pts, max: 440, toNext: Math.max(0, Math.ceil(440 * (st + 1) / 6) - pts), nextName: st < 6 ? STAGES[st + 1][0] : null, progress: 0.4, mood: 'ごきげん' });
+        return { ok: true, role: 'manager', today: today, me: 'demo@example.com', streak: { days: 3, best: 3, today: true },
+          mgr: { name: 'デモ', period: { label: '12/1〜12/15' }, points: pts, max: 440, weight: W, labels: { mail: 'メール', apo: 'アポ', review: '振り返り', meeting: '商談', accompany: '同行商談' },
+            sum: sum, today: { mail: 12, apo: 1, review: 0, meeting: 2, accompany: 1 }, mailReady: true, kpiError: null,
+            reminders: [{ member: 'デモ太郎', name: '株式会社さくら商事', status: '受注掘り起こし', due: addDays(-1), lastTouch: addDays(-35), latest: '10/30 メール：お礼と次回の提案時期を確認', why: '予定日を過ぎています' },
+                        { member: 'デモ花子', name: '株式会社みなとテック', status: 'ヨミ', due: today, lastTouch: addDays(-3), latest: '12/01 Slack：見積の再送を依頼', why: '今日が予定日' }] },
+          goals: g0, todayCalls: [], deals: [], todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
+      }
       var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
       return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: D.filter(function (d) { return !d.noChance; }),
         todayLog: logs.filter(function (l) { return true; }).map(function (l) { return l; }), week: w, areas: areas, sfLoaded: true, total: P.length, goals: goals(0) };
