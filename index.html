@@ -299,7 +299,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .pin{border:2px solid var(--pink);border-radius:14px;padding:8px 12px;font-size:18px;background:var(--bg);min-height:44px;width:min(100%,220px)}
 [hidden]{display:none!important}
 @media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
-@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *):not(.licon *):not(.sick *):not(.sickw *){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *):not(.licon *):not(.sick *):not(.sickw *):not(.pfx){animation:none!important;transition:none!important}}
 .cpy{margin-left:6px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;vertical-align:middle}.cpy.ok{background:var(--mint);color:var(--mint-ink)}
 .qd.wd{margin-top:8px}
 .gauge{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 auto 6px}
@@ -512,6 +512,14 @@ body[data-view="rank"] #apo-fab{display:none}
 .walker.feeding{z-index:5!important}
 .walker.feeding::before{content:"";position:absolute;left:0;bottom:-6px;width:120px;height:24px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,67,.75),rgba(255,196,67,0));z-index:-1}
 .walker.feeding .nm2{background:#ffc443;color:#3d1730;z-index:6;position:relative}
+#pet-stage .pet,#pets-stage .pet{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#pet-stage .pet svg,#pets-stage .pet svg{transform-origin:50% 85%}
+.walker.held,.walker.held .facing{animation-play-state:paused!important}
+.walker.held{z-index:5}
+.pet.nade .eye,.pet.nade .eyes{transform:scaleY(.35);transform-origin:center;transform-box:fill-box}
+.pfx{position:absolute;z-index:7;pointer-events:none;transform:translateX(-50%);animation:pfxup 1.1s ease-out forwards}
+@keyframes pfxup{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-46px) scale(.9)}}
+.pfx.star{animation-duration:.8s}
 </style>
 </head>
 <body>
@@ -579,7 +587,7 @@ body[data-view="rank"] #apo-fab{display:none}
         <div class="petbg" id="pet-bg"></div>
         <div class="petbadge" id="pet-badge"></div>
         <div class="say" id="pet-say" role="status"></div>
-        <div class="walker" id="pet-walker" title="タップで形の理由"><span class="stump"></span><div class="facing"><div class="pet" id="pet"></div></div></div>
+        <div class="walker" id="pet-walker"><span class="stump"></span><div class="facing"><div class="pet" id="pet"></div></div></div>
       </div>
       <div id="pet-info"></div>
     </div>
@@ -1964,7 +1972,6 @@ document.body.addEventListener('click',function(e){
   if((t=e.target.closest('[data-ds]'))){dseg=t.dataset.ds;rDeals();return}
   if((t=e.target.closest('[data-tm]'))){tmMode=t.dataset.tm;rRank();return}
   if((t=e.target.closest('#pn-btn'))){editName();return}
-  if((t=e.target.closest('#pet-walker'))){petTap();return}
 });
 var qt;
 $('#q').addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(function(){listState.q=$('#q').value.trim();loadList(true)},400)});
@@ -2106,6 +2113,52 @@ function runFieldEat(){
 function fieldSparkle(host,n){for(var i=0;i<n;i++){(function(k){setTimeout(function(){var e=document.createElement('i');e.className='gspark';var z=8+Math.random()*16;e.style.position='absolute';e.style.width=e.style.height=z+'px';e.style.left=Math.random()*host.clientWidth+'px';e.style.top=Math.random()*host.clientHeight+'px';host.appendChild(e);setTimeout(function(){e.remove()},1700)},k*35)})(i)}}
 function gameNormJs(x){return String(x||'').replace(/\s/g,'')}
 
+
+/* ---------- ペットにさわる：つつく（タップ）・なでなで（こする）・くるっと回す（すばやくスワイプ） ---------- */
+var touchSt=null;
+function petEls(t){var pe=t.closest('#pet-stage .pet,#pets-stage .pet');if(!pe)return null;return{pe:pe,w:pe.closest('.walker'),svg:pe.querySelector('svg')}}
+function petTouchFx(w,html,cls,dy){
+  if(!w)return;var e=document.createElement('span');e.className='pfx '+(cls||'');e.innerHTML=html;
+  var sz=+w.dataset.sz||(w.id==='pet-walker'?($('#pet')||{}).offsetWidth||140:100);
+  e.style.left=((Math.random()-.5)*sz*.5)+'px';e.style.top=(-(sz*(dy||.85)))+'px';
+  w.appendChild(e);setTimeout(function(){e.remove()},1100);
+}
+var HEART='<svg viewBox="0 0 24 22" width="22" height="20"><path d="M12 21s-8-5.2-10.3-9.6C-.3 7.6 2.2 2 7 2c2.3 0 4 1.3 5 3 1-1.7 2.7-3 5-3 4.8 0 7.3 5.6 5.3 9.4C20 15.8 12 21 12 21z" fill="#ff6fa3" stroke="#fff" stroke-width="1.5"/></svg>';
+var STAR='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 1l2.6 7.4H22l-6 4.6 2.3 7.4L12 16l-6.3 4.4L8 13 2 8.4h7.4z" fill="#ffc443" stroke="#fff" stroke-width="1.5"/></svg>';
+function petHold(w,on){if(w)w.classList.toggle('held',on)}
+function petAnim(svg,frames,ms){if(!svg||!svg.animate)return;try{svg.animate(frames,{duration:ms,easing:'ease-out'})}catch(e){}}
+document.addEventListener('pointerdown',function(e){
+  var x=petEls(e.target);if(!x)return;
+  touchSt={x:x,sx:e.clientX,sy:e.clientY,lx:e.clientX,dir:0,rev:0,dist:0,t:Date.now(),lastFx:0,stroked:false};
+  petHold(x.w,true);
+  try{x.pe.setPointerCapture(e.pointerId)}catch(_){}
+},{passive:true});
+document.addEventListener('pointermove',function(e){
+  if(!touchSt)return;var s=touchSt,dx=e.clientX-s.lx;
+  if(Math.abs(dx)<4)return;
+  var d=dx>0?1:-1;if(s.dir&&d!==s.dir)s.rev++;s.dir=d;s.dist+=Math.abs(dx);s.lx=e.clientX;
+  if(s.rev>=2&&s.dist>50){ // 行ったり来たり＝なでなで
+    s.stroked=true;
+    if(Date.now()-s.lastFx>260){s.lastFx=Date.now();petTouchFx(s.x.w,HEART,'heart');petAnim(s.x.svg,[{transform:'scale(1,1)'},{transform:'scale(1.06,.94) rotate('+(d*3)+'deg)'},{transform:'scale(1,1)'}],260);s.x.pe.classList.add('nade')}
+  }
+},{passive:true});
+function touchEnd(e){
+  if(!touchSt)return;var s=touchSt;touchSt=null;
+  var dt=Date.now()-s.t,dx=e.clientX-s.sx,dy=e.clientY-s.sy,mv=Math.hypot(dx,dy);
+  setTimeout(function(){s.x.pe.classList.remove('nade');petHold(s.x.w,false)},s.stroked?900:700);
+  if(s.stroked)return;
+  if(mv<10&&dt<500){ // つつく
+    petAnim(s.x.svg,[{transform:'scale(1,1)'},{transform:'scale(1.12,.82) translateY(6%)'},{transform:'scale(.95,1.08) translateY(-4%)'},{transform:'scale(1,1)'}],420);
+    petTouchFx(s.x.w,STAR,'star',.95);return;
+  }
+  if(Math.abs(dx)>50&&dt<450&&s.rev===0){ // すばやく横にスワイプ＝くるっと回る
+    var r=dx>0?360:-360;
+    petAnim(s.x.svg,[{transform:'rotate(0deg)'},{transform:'rotate('+r+'deg)'}],650);
+    setTimeout(function(){petTouchFx(s.x.w,STAR,'star',.95);petTouchFx(s.x.w,STAR,'star',.8)},500);
+  }
+}
+document.addEventListener('pointerup',touchEnd);
+document.addEventListener('pointercancel',function(){if(touchSt){petHold(touchSt.x.w,false);touchSt=null}});
 /* ---------- アポ報告シートに載ったら、アプリが前にあるときにガチャを引く ---------- */
 var gachaQ=[],claimBusy=false;
 function claimGachaNow(){
