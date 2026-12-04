@@ -40,7 +40,7 @@
 
   function demoNk(n) { return String(n).normalize('NFKC').replace(/株式会社|有限会社|\s/g, '').toLowerCase(); }
   var DEMO_YOMI = { items: [
-    { tab: 'デモ', row: 21, name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: 'Indeed', month: '12月', sales: 300000, tanto: 'デモ', kubun: '新規', next: '決裁者と再提案', note: '' },
+    { tab: 'デモ', row: 21, owner: 'demo@example.com', name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: 'Indeed', month: '12月', sales: 300000, tanto: 'デモ', kubun: '新規', next: '見積を再送して決裁者と再提案', note: '' },
     { tab: 'デモ', row: 22, name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: '運用代行', month: '12月', sales: 100000, tanto: 'デモ', kubun: '新規', next: '', note: '' },
     { tab: 'デモ', row: 23, name: '株式会社みなみ精工', phase: '再訪問待ち', rank: 'D', answer: '', media: 'マイナビ転職', month: '1月', sales: 600000, tanto: 'デモ', kubun: 'リピート', next: '1月に再訪', note: '' }
   ], error: null };
@@ -49,12 +49,13 @@
     { tab: 'デモ', row: 6, tanto: 'デモ', name: D[0].name, media: 'Air work', start: addDays(-60), end: addDays(-3), status: '掲載終了', apply: 46, offer: 3, join: 1, ticket: '単発', support: '', review: '', note: '' },
     { tab: 'デモ', row: 7, tanto: 'デモ', name: '株式会社ひかり物流', media: 'ビズリーチ', start: addDays(5), end: addDays(185), status: '準備中', apply: 0, offer: 0, join: 0, ticket: '単発', support: 'CS', review: '未定', note: '' }
   ], error: null };
+  var DEMO_TASKS = { manual: [{ id: 'm1', kind: '発注書送付', title: '発注書送付', co: '株式会社ひかり物流', due: addDays(1), created: 0 }], done: {} };
   function demoCal() {
     var t = new Date(), at = function (dd, h) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + dd, h, 0); return x.toISOString(); };
     var it = [
       { owner: 'demo@example.com', member: 'あなた', title: '【商談】' + D[1].name + '様 Indeed運用のご提案', start: at(2, 14), domains: ['example.co.jp'], memo: null },
       { owner: 'demo@example.com', member: 'あなた', title: D[4].name + '様 掘り起こし面談', start: at(5, 10), domains: ['example.jp'], memo: null },
-      { owner: 'demo@example.com', member: 'あなた', title: '【振り返り】' + D[0].name + '様', start: at(-3, 15), domains: ['example.com'], memo: { id: 'demo-memo-000000000000', title: 'Gemini によるメモ', url: 'https://docs.google.com/' } }
+      { id: 'ev3', owner: 'demo@example.com', member: 'あなた', title: '【振り返り】' + D[0].name + '様', start: at(-3, 15), domains: ['example.com'], memo: { id: 'demo-memo-000000000000', title: 'Gemini によるメモ', url: 'https://docs.google.com/' } }
     ];
     it.forEach(function (c) { c.nkey = demoNk(c.title); });
     return { items: it, errors: [] };
@@ -152,10 +153,10 @@
             sum: sum, today: { mail: 12, apo: 1, review: 0, meeting: 2, accompany: 1 }, mailReady: true, kpiError: null,
             reminders: [{ member: 'デモ太郎', name: '株式会社さくら商事', status: '受注掘り起こし', due: addDays(-1), lastTouch: addDays(-35), latest: '10/30 メール：お礼と次回の提案時期を確認', why: '予定日を過ぎています' },
                         { member: 'デモ花子', name: '株式会社みなとテック', status: 'ヨミ', due: today, lastTouch: addDays(-3), latest: '12/01 Slack：見積の再送を依頼', why: '今日が予定日' }] },
-          goals: g0, todayCalls: [], deals: demoMark(D.map(function (d, i) { return Object.assign({}, d, { owner: 'demo' + (i % 2) + '@example.com', member: i % 2 ? 'デモ花子' : 'デモ太郎' }); })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(), todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
+          goals: g0, todayCalls: [], deals: demoMark(D.map(function (d, i) { return Object.assign({}, d, { owner: 'demo' + (i % 2) + '@example.com', member: i % 2 ? 'デモ花子' : 'デモ太郎' }); })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(), tasks: DEMO_TASKS, todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
       }
       var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
-      return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: demoMark(D.filter(function (d) { return !d.noChance; })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(),
+      return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: demoMark(D.filter(function (d) { return !d.noChance; })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(), tasks: DEMO_TASKS,
         todayLog: logs.filter(function (l) { return true; }).map(function (l) { return l; }), week: w, areas: areas, sfLoaded: true, total: P.length, goals: goals(0) };
     },
     searchProspects: function (o) {
@@ -196,6 +197,13 @@
     getCollection: function () { return { ok: true, collection: col }; },
     setTheme: function (k) { return { ok: true, theme: k }; },
     afterSave: function () { return { ok: true, goals: goals(0) }; },
+    saveTask: function (r) {
+      var st = DEMO_TASKS, t = r.task || {};
+      if (r.op === 'add') { t.id = 'm' + Date.now(); t.created = Date.now(); st.manual.push(t); }
+      else if (r.op === 'done' || r.op === 'undo') { var m = st.manual.filter(function (x) { return x.id === t.id; })[0]; if (m) { if (r.op === 'done') m.doneAt = Date.now(); else delete m.doneAt; } else if (r.op === 'done') st.done[t.id] = Date.now(); else delete st.done[t.id]; }
+      else if (r.op === 'delete') st.manual = st.manual.filter(function (x) { return x.id !== t.id; });
+      return { ok: true, tasks: JSON.parse(JSON.stringify(st)) };
+    },
     updateYomi: function (r) { return { ok: true, written: Object.keys(r.fields || {}).length }; },
     updateOps: function (r) { return { ok: true, written: Object.keys(r.fields || {}).length }; },
     getMemo: function () { return { ok: true, title: 'デモ商談 - Gemini によるメモ', url: 'https://docs.google.com/', hasTranscript: true,

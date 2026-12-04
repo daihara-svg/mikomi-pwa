@@ -495,6 +495,11 @@ body[data-view="rank"] #apo-fab{display:none}
 .memo{font-size:14px;line-height:1.7;max-height:50vh;overflow:auto;border:2px solid var(--line);border-radius:14px;padding:10px 12px}
 .memo p{margin:2px 0 10px}
 .sum2 span{white-space:nowrap}
+.tk{display:grid;grid-template-columns:40px minmax(0,1fr);gap:8px;cursor:default}
+.tkc{display:grid;place-items:start center;padding-top:4px}.tkc input{width:26px;height:26px;accent-color:var(--pink)}
+.tk.fading{opacity:.4;transition:opacity .3s}
+.chip.red{background:#ffe1e1;color:#b3261e}
+#tk-kind{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -684,7 +689,7 @@ function fetched(s){
 var B=null;            // getBootstrap の返り値
 var listState={area:'すべて',status:'未架電',q:'',items:[],total:0,loading:false,seq:0};
 var dseg='ヨミ',dq=''; // 商談タブの初期表示はヨミ（2026-12-04 担当者の指示）
-var DSEG_ORDER=['ヨミ','運用中','受注掘り起こし','立ち上げ','予定','過去商談'];
+var DSEG_ORDER=['やること','ヨミ','運用中','受注掘り起こし','立ち上げ','予定','過去商談'];
 var lastUndo=null;     // {logId,name}
 var doneKeys={};       // 今日記録した会社（key）
 
@@ -843,6 +848,7 @@ function segItems(st){
     o.sort(function(a,b){return a.endNext.localeCompare(b.endNext)});
     return o.concat(ds.filter(function(d){return d.status==='運用中'&&!d.onOps}).map(function(d){return{kind:'deal',d:d}}));
   }
+  if(st==='やること')return taskList().filter(function(t){return!t.done}).map(function(t){return{kind:'task',t:t}});
   if(st==='予定'||st==='過去商談'){
     var now=Date.now(),cs=((B.cal&&B.cal.items)||[]).filter(function(c){return st==='予定'?new Date(c.start).getTime()>=now-36e5:new Date(c.start).getTime()<now-36e5});
     cs.sort(function(a,b){return st==='予定'?String(a.start).localeCompare(b.start):String(b.start).localeCompare(a.start)});
@@ -857,7 +863,7 @@ function segItems(st){
   if(st==='すべて')return segItems('ヨミ').concat(segItems('運用中'),ds.filter(function(d){return d.status!=='ヨミ'&&d.status!=='運用中'}).map(function(d){return{kind:'deal',d:d}}));
   return ds.filter(function(d){return(d.status||'（ステータスなし）')===st}).sort(function(a,b){return String(dealNext(a)||'9').localeCompare(String(dealNext(b)||'9'))}).map(function(d){return{kind:'deal',d:d}});
 }
-function itemName(it){return it.kind==='deal'?it.d.name+' '+(it.d.customerId||'')+' '+(it.d.member||''):it.kind==='cal'?it.c.title+' '+(it.c.member||''):it.name+' '+(it.member||'')}
+function itemName(it){if(it.kind==='task')return it.t.title+' '+(it.t.co||'');return it.kind==='deal'?it.d.name+' '+(it.d.customerId||'')+' '+(it.d.member||''):it.kind==='cal'?it.c.title+' '+(it.c.member||''):it.name+' '+(it.member||'')}
 function rDeals(){
   var ds=B.deals||[];
   var sts=DSEG_ORDER.slice();ds.forEach(function(d){var k=d.status||'（ステータスなし）';if(sts.indexOf(k)<0)sts.push(k)});
@@ -868,8 +874,9 @@ function rDeals(){
   var sum=f.reduce(function(a,it){return a+(it.kind==='yomi'?(it.sales||0):it.kind==='deal'?(it.d.amount||0):0)},0);
   var src=dseg==='ヨミ'?'ヨミシートと同期（10分ごと）':dseg==='運用中'?'受注管理シートと同期（10分ごと）':dseg==='予定'||dseg==='過去商談'?'カレンダーの社外予定（前後45日）':'';
   var err=(dseg==='ヨミ'&&B.yomi&&B.yomi.error)||(dseg==='運用中'&&B.ops&&B.ops.error)||((dseg==='予定'||dseg==='過去商談')&&B.cal&&B.cal.errors&&B.cal.errors.length?B.cal.errors.join('・'):'')||'';
-  $('#deal-sum').innerHTML='<div><span>'+esc(dseg)+(q?'（検索中）':'')+'</span><b>'+f.length+'件</b><span>'+(dseg==='運用中'||dseg==='予定'||dseg==='過去商談'?'':(sum?esc(yen(sum)):'金額未定'))+'</span></div>'+segSummary(dseg,f)+
+  $('#deal-sum').innerHTML='<div><span>'+esc(dseg)+(q?'（検索中）':'')+'</span><b>'+f.length+'件</b><span>'+(dseg==='運用中'||dseg==='予定'||dseg==='過去商談'||dseg==='やること'?'':(sum?esc(yen(sum)):'金額未定'))+'</span></div>'+segSummary(dseg,f)+
     (src?'<p class="note" style="margin:6px 2px 0">'+esc(src)+(err?'　<b style="color:#c62828">'+esc(/カレンダー/.test(err)?err:'シートを読めませんでした')+'</b>':'')+'</p>':'');
+  if(dseg==='やること'){rTasks(f);lastItems=f;return}
   $('#deals').innerHTML=f.length?f.map(function(it,i){return it.kind==='deal'?dCard(it.d):it.kind==='cal'?cCard(it.c,i):sCard(it,i)}).join(''):empty(q?'見つかりません':'該当する案件はありません',q?'社名の一部で探してください':'');
   lastItems=f;
 }
@@ -894,6 +901,75 @@ function sCard(g,i){
   return'<div class="cd sc" role="button" tabindex="0" data-si="'+i+'">'+chips+'</div><div class="nm">'+esc(g.name)+'</div>'+tel+body+'</div>';
 }
 
+
+/* ---------- やること ---------- */
+var TASK_KINDS=['商談後のお礼メール','振り返り後のお礼メール','見積送付','資料送付','発注書送付','日程調整','その他'];
+function nextBiz(ymd){var d=new Date(ymd+'T00:00:00');do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function ymdLocal(iso){var d=new Date(iso);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function coShort(title){return String(title||'').replace(/【[^】]*】/g,'').replace(/(様|御中).*$/,'$1').trim()||title}
+/* 自動：①社外予定のあと→お礼メール（14日以内）②ヨミのネクストアクションに「見積」→見積送付 */
+function autoTasks(){
+  var st=B.tasks||{done:{}},done=st.done||{},out=[],me=B.me,lim=addB(-14),now=Date.now();
+  ((B.cal&&B.cal.items)||[]).forEach(function(c){
+    if(c.owner&&me&&c.owner!==me)return;
+    var t=new Date(c.end||c.start).getTime();if(t>now)return;
+    var day=ymdLocal(c.start);if(day<lim)return;
+    var furi=/振り?返り|振返|定例|レポート|報告/.test(c.title);
+    var id='cal:'+(c.id||c.start)+':thanks';
+    out.push({id:id,auto:true,kind:furi?'振り返り後のお礼メール':'商談後のお礼メール',title:(furi?'振り返り後のお礼メール':'商談後のお礼メール'),co:coShort(c.title),due:nextBiz(day),src:dtj(c.start)+'の予定から',memo:c.memo?'Geminiメモの「次のステップ」も確認':'',cal:c,done:!!done[id]});
+  });
+  ((B.yomi&&B.yomi.items)||[]).forEach(function(r){
+    if(r.owner&&me&&r.owner!==me)return;
+    if(!/見積/.test(r.next||''))return;
+    var id='yomi:'+r.tab+':'+r.row+':quote';
+    out.push({id:id,auto:true,kind:'見積送付',title:'見積送付',co:r.name,due:ymdOf(r.answer)||TODAY,src:'ヨミシートのネクストアクション「'+r.next+'」',memo:(r.media||'')+(r.sales!=null?' '+yen(r.sales):''),done:!!done[id]});
+  });
+  return out;
+}
+function taskList(){
+  var man=((B.tasks&&B.tasks.manual)||[]).map(function(t){return{id:t.id,auto:false,kind:t.kind,title:t.title||t.kind,co:t.co,due:t.due,memo:t.memo,src:'手で追加',done:!!t.doneAt}});
+  return autoTasks().concat(man).sort(function(a,b){return String(a.due||'9').localeCompare(String(b.due||'9'))});
+}
+function rTasks(f){
+  var all=taskList(),doneN=all.filter(function(t){return t.done}).length;
+  $('#deals').innerHTML='<button class="btn p" id="task-add" style="width:100%;margin-bottom:4px">＋ やることを追加</button>'+
+    (f.length?f.map(function(it){var t=it.t,late=t.due&&t.due<TODAY,tod=t.due===TODAY;
+      return'<div class="cd tk"><label class="tkc"><input type="checkbox" data-tdone="'+esc(t.id)+'" aria-label="終わった"></label><div class="tkb">'+
+        '<div class="chips"><span class="chip '+(t.auto?'':'y')+'">'+esc(t.kind||'やること')+'</span>'+(t.due?'<span class="chip '+(late?'red':tod?'y':'')+'">'+(late?'期限切れ ':'')+esc(md(t.due))+'</span>':'')+'</div>'+
+        '<div class="nm">'+esc(t.co||t.title)+'</div>'+(t.co&&t.title&&t.title!==t.kind?'<div class="mm">'+esc(t.title)+'</div>':'')+
+        (t.memo?'<div class="mm">'+esc(t.memo)+'</div>':'')+'<div class="note">'+esc(t.src)+'</div>'+
+        (!t.auto?'<button type="button" class="cpy" data-tdel="'+esc(t.id)+'">消す</button>':'')+'</div></div>'}).join('')
+      :empty('残っているやることはありません','商談や振り返りが終わると、お礼メールが自動で入ります'))+
+    (doneN?'<p class="note" style="text-align:center;margin-top:8px">終わったもの '+doneN+'件（30日で消えます）</p>':'');
+  $('#task-add').onclick=openTaskAdd;
+}
+function taskOp(op,task,okMsg){
+  return call('saveTask',{op:op,task:task}).then(function(r){
+    if(!r||r.ok===false){toast(failMsg(r),{});return false}
+    B.tasks=r.tasks;rDeals();if(okMsg)toast(okMsg,{});return true;
+  }).catch(function(e){toast(errMsg(e),{});return false});
+}
+function openTaskAdd(){
+  var names=((B.deals||[]).map(function(d){return d.name}).concat(((B.yomi&&B.yomi.items)||[]).map(function(r){return r.name}))).filter(function(x,i,a){return x&&a.indexOf(x)===i});
+  $('#sheet').innerHTML='<h3>やることを追加</h3>'+
+    '<div class="lbl">種類</div><div class="qd" id="tk-kind">'+TASK_KINDS.map(function(k,i){return'<button data-k="'+esc(k)+'" class="'+(i===0?'on':'')+'">'+esc(k)+'</button>'}).join('')+'</div>'+
+    '<div class="ed"><label>会社名<input type="text" id="tk-co" list="tk-cos" placeholder="社名を入力（候補から選べます）"></label><datalist id="tk-cos">'+names.map(function(n){return'<option value="'+esc(n)+'">'}).join('')+'</datalist>'+
+    '<label>内容（任意）<input type="text" id="tk-title" placeholder="例：12/8の商談のお礼と資料の送付"></label>'+
+    '<label>期限<input type="date" id="tk-due" value="'+TODAY+'"></label></div>'+
+    '<div class="qd">'+[['今日',0],['明日',1],['次の営業日','b']].map(function(x){return'<button data-dd="'+x[1]+'">'+x[0]+'</button>'}).join('')+'</div>'+
+    '<div class="err" id="tk-err"></div><div class="row"><button class="btn s" id="cl">閉じる</button><button class="btn p" id="tk-sv">追加する</button></div>';
+  openOv();
+  var kind=TASK_KINDS[0];
+  $$('#tk-kind [data-k]').forEach(function(b){b.onclick=function(){kind=b.dataset.k;$$('#tk-kind [data-k]').forEach(function(x){x.classList.toggle('on',x===b)})}});
+  $$('#sheet [data-dd]').forEach(function(b){b.onclick=function(){$('#tk-due').value=b.dataset.dd==='b'?nextBiz(TODAY):addB(+b.dataset.dd)}});
+  $('#cl').onclick=closeOv;
+  $('#tk-sv').onclick=function(){
+    var co=$('#tk-co').value.trim(),title=$('#tk-title').value.trim();
+    if(!co&&!title){$('#tk-err').textContent='会社名か内容を入れてください';return}
+    var b=$('#tk-sv');b.disabled=true;b.textContent='追加中…';
+    taskOp('add',{kind:kind,co:co,title:title||kind,due:$('#tk-due').value}).then(function(ok){b.disabled=false;b.textContent='追加する';if(ok){closeOv();toast('追加しました',{})}});
+  };
+}
 /* ---- 日付のしるし ---- */
 function ymdOf(x){ // "12/03" "2026/12/10" "2026-12-10" → ymd
   var m=String(x||'').match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
@@ -1863,6 +1939,8 @@ document.body.addEventListener('click',function(e){
   if((t=e.target.closest('[data-p]'))){openP(t.dataset.p);return}
   if((t=e.target.closest('[data-copytel]'))){var bt=t;copyText(bt.dataset.copytel).then(function(){bt.textContent='コピーしました';bt.classList.add('ok');setTimeout(function(){bt.textContent='コピー';bt.classList.remove('ok')},1500)},function(){bt.textContent='コピーできませんでした'});return}
   if(e.target.closest('.dtel a'))return;
+  if((t=e.target.closest('[data-tdone]'))){var id=t.dataset.tdone;t.disabled=true;var card=t.closest('.tk');if(card)card.classList.add('fading');taskOp('done',{id:id}).then(function(ok){if(ok)toast('お疲れさまでした',{action:'元に戻す',fn:function(){taskOp('undo',{id:id})}});else{t.disabled=false;t.checked=false;if(card)card.classList.remove('fading')}});return}
+  if((t=e.target.closest('[data-tdel]'))){if(confirm('このやることを消しますか？'))taskOp('delete',{id:t.dataset.tdel},'消しました');return}
   if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
   if((t=e.target.closest('[data-si]'))){openS(t.dataset.si);return}
   if((t=e.target.closest('[data-u]'))){undo(t.dataset.u);return}
