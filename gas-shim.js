@@ -62,8 +62,10 @@
       });
     }
     return getToken().then(function (t) {
+      var ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      if (ac) setTimeout(function () { ac.abort(); }, 40000);
       return fetch(CFG.apiUrl, {
-        method: 'POST', redirect: 'follow',
+        method: 'POST', redirect: 'follow', signal: ac ? ac.signal : undefined,
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // text/plain にして事前確認（CORS）を起こさない
         body: JSON.stringify({ fn: fn, arg: arg === undefined ? null : arg, idToken: t })
       });

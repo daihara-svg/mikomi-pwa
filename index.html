@@ -587,6 +587,7 @@ function errMsg(e){
   var m=(e&&(e.message||e))||'';
   if(/FORBIDDEN|権限/.test(m))return'このアプリを使う権限がありません。';
   if(/NO_GAS/.test(m))return'アプリのサーバーにつながっていません。';
+  if(/abort/i.test(m)||(e&&e.name==='AbortError'))return'時間がかかりすぎたので止めました。記録されているか確かめてから、もう一度お試しください。';
   return'通信に失敗しました。電波を確認して、もう一度お試しください。';
 }
 var CODE_MSG={
