@@ -49,6 +49,7 @@
     { tab: 'デモ', row: 6, tanto: 'デモ', name: D[0].name, media: 'Air work', start: addDays(-60), end: addDays(-3), status: '掲載終了', apply: 46, offer: 3, join: 1, ticket: '単発', support: '', review: '', note: '' },
     { tab: 'デモ', row: 7, tanto: 'デモ', name: '株式会社ひかり物流', media: 'ビズリーチ', start: addDays(5), end: addDays(185), status: '準備中', apply: 0, offer: 0, join: 0, ticket: '単発', support: 'CS', review: '未定', note: '' }
   ], error: null };
+  var DEMO_EATS = [{ id: 'e' + Math.floor(Date.now() / 6e5), name: 'デモ次郎', food: 'おにぎり', tier: 5, gold: true, at: Date.now() - 6e4 }];
   var DEMO_TASKS = { manual: [{ id: 'm1', kind: '発注書送付', title: '発注書送付', co: '株式会社ひかり物流', due: addDays(1), created: 0 }], done: {} };
   function demoCal() {
     var t = new Date(), at = function (dd, h) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + dd, h, 0); return x.toISOString(); };
@@ -124,7 +125,7 @@
         var pm = mem.slice().sort(function (a, b) { return b.cum - a.cum; }); pm.forEach(function (m, i) { m.cumRank = i + 1; });
         var pt = {}; pm.forEach(function (m) { var t = pt[m.team] || (pt[m.team] = { team: m.team, calls: 0, apo: 0, members: 0, active: 0 }); t.calls += m.cum; t.apo += m.apo; t.members++; if (m.cum > 0) t.active++; });
         var pts = Object.keys(pt).map(function (k) { var t = pt[k]; t.perHead = Math.round(t.calls / t.active * 10) / 10; return t; }).sort(function (a, b) { return b.perHead - a.perHead; });
-        return { checkedAt: hm(), error: null, period: period, periodMembers: pm, periodTeams: pts, members: mem, teams: teams };
+        return { checkedAt: hm(), error: null, period: period, periodMembers: pm, periodTeams: pts, members: mem, teams: teams, eats: DEMO_EATS };
       })(),
       pet: { name: petName, stage: s, stageName: STAGES[s][0], level: Math.floor(total / 10) + 1, total: total, today: calls,
         nextName: nx ? nx[0] : null, toNext: nx ? nx[1] - total : 0, progress: nx ? (total - STAGES[s][1]) / (nx[1] - STAGES[s][1]) : 1,
