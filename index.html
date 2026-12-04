@@ -2057,16 +2057,15 @@ function applyRole(){
 }
 function rMgr(){
   var g=B.mgr;if(!g)return;
-  var L=g.labels,W=g.weight,keys=['mail','apo','review','meeting','accompany'];
+  var L=g.labels,W=g.weight,keys=Object.keys(W);
   var rows=keys.map(function(k){return'<tr><td>'+esc(L[k])+'</td><td class="n">'+esc(g.today[k]||0)+'</td><td class="n">'+esc(g.sum[k]||0)+'</td><td class="n">×'+esc(W[k])+'</td><td class="n"><b>'+esc((g.sum[k]||0)*W[k])+'</b></td></tr>'}).join('');
   var rm=(g.reminders||[]).map(function(x){
     return'<li><div class="chips"><span class="chip">'+esc(x.member)+'</span><span class="chip y">'+esc(x.why)+'</span>'+(x.status?'<span class="chip">'+esc(x.status)+'</span>':'')+'</div>'+
       '<b>'+esc(x.name)+'</b><div class="note">'+(x.due?'予定 '+esc(md(x.due))+'　':'')+(x.lastTouch?'最終接点 '+esc(md(x.lastTouch)):'')+'</div>'+(x.latest?'<div class="note">'+esc(x.latest)+'</div>':'')+'</li>'}).join('');
   $('#mgr-panel').innerHTML='<div class="ph"><h2>'+esc(g.name)+'さんのペットの育ち方</h2><span class="note">'+esc(g.period.label)+'</span></div>'+
-    '<div class="note">送ったメール（一斉送信を除く）・アポ・振り返り・商談・同行商談のポイントで育ちます。'+esc(g.max)+'ポイントでレジェンドです。</div>'+
+    '<div class="note">アポ・振り返り・商談・同行商談のポイントで育ちます。'+esc(g.max)+'ポイントでレジェンドです。</div>'+
     '<table class="mgrt"><thead><tr><th></th><th>今日</th><th>期間</th><th>点</th><th>ポイント</th></tr></thead><tbody>'+rows+'</tbody>'+
     '<tfoot><tr><td>合計</td><td></td><td></td><td></td><td class="n"><b>'+esc(g.points)+'</b> / '+esc(g.max)+'</td></tr></tfoot></table>'+
-    (g.mailReady?'':'<div class="note" style="margin-top:6px">メールの数はまだ届いていません（メール集計の設定がまだのようです）。</div>')+
     (g.kpiError?'<div class="note">KPIシート：'+esc(g.kpiError)+'</div>':'')+
     '<div class="ph" style="margin-top:16px"><h2>掘り起こしリマインド</h2><span class="note">メンバーの過去商談管理から</span></div>'+
     (rm?'<ul class="mgrr">'+rm+'</ul>':empty('いま声をかける案件はありません',''));
