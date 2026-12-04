@@ -37,6 +37,25 @@
       next: addDays(i + 1), lastMtg: addDays(-(i + 3)), lastTouch: addDays(-i), latest: (i + 1) + '日前 メール：提案資料を送付し確認を依頼',
       result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1), tel: i % 3 === 2 ? null : '03-0000-' + String(2000 + i) };
   });
+
+  function demoNk(n) { return String(n).normalize('NFKC').replace(/株式会社|有限会社|\s/g, '').toLowerCase(); }
+  var DEMO_YOMI = { items: [
+    { name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: 'Indeed', month: '12月', sales: 300000, tanto: 'デモ', kubun: '新規', next: '決裁者と再提案', note: '' },
+    { name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: '運用代行', month: '12月', sales: 100000, tanto: 'デモ', kubun: '新規', next: '', note: '' },
+    { name: '株式会社みなみ精工', phase: '再訪問待ち', rank: 'D', answer: '', media: 'マイナビ転職', month: '1月', sales: 600000, tanto: 'デモ', kubun: 'リピート', next: '1月に再訪', note: '' }
+  ], error: null };
+  var DEMO_OPS = { items: [
+    { name: D[0].name, media: 'マイナビ転職', start: addDays(-30), end: addDays(26), status: '掲載中', apply: 15, offer: 1, join: 0, ticket: '単発', support: 'CS', review: '12/10', note: '' },
+    { name: D[0].name, media: 'Air work', start: addDays(-60), end: addDays(-3), status: '掲載終了', apply: 46, offer: 3, join: 1, ticket: '単発', support: '', review: '', note: '' },
+    { name: '株式会社ひかり物流', media: 'ビズリーチ', start: addDays(5), end: addDays(185), status: '準備中', apply: 0, offer: 0, join: 0, ticket: '単発', support: 'CS', review: '未定', note: '' }
+  ], error: null };
+  function demoMark(deals) {
+    var y = {}, o = {};
+    DEMO_YOMI.items.forEach(function (x) { x.nkey = demoNk(x.name); y[x.nkey] = 1; });
+    DEMO_OPS.items.forEach(function (x) { x.nkey = demoNk(x.name); o[x.nkey] = 1; });
+    deals.forEach(function (d) { d.nkey = demoNk(d.name); d.onYomi = !!y[d.nkey]; d.onOps = !!o[d.nkey]; });
+    return deals;
+  }
   var logs = [], seq = 0;
   // デモのコレクション（少しだけ集まった状態）
   var col = { forms: { '0:basic': { n: 1 }, '1:basic': { n: 1 }, '2:arm': { n: 1 }, '3:wing': { n: 1 } }, costumes: { 'コック': { n: 1 }, 'えいぎょうマン': { n: 1 }, 'まほうつかい': { n: 1 } }, foods: { 'おにぎり': { n: 2 }, 'カレーライス': { n: 1 }, 'うんこ': { n: 1 }, 'おすし（まぐろ）（金）': { n: 1 } } };
@@ -123,10 +142,10 @@
             sum: sum, today: { mail: 12, apo: 1, review: 0, meeting: 2, accompany: 1 }, mailReady: true, kpiError: null,
             reminders: [{ member: 'デモ太郎', name: '株式会社さくら商事', status: '受注掘り起こし', due: addDays(-1), lastTouch: addDays(-35), latest: '10/30 メール：お礼と次回の提案時期を確認', why: '予定日を過ぎています' },
                         { member: 'デモ花子', name: '株式会社みなとテック', status: 'ヨミ', due: today, lastTouch: addDays(-3), latest: '12/01 Slack：見積の再送を依頼', why: '今日が予定日' }] },
-          goals: g0, todayCalls: [], deals: D.map(function (d, i) { return Object.assign({}, d, { owner: 'demo' + (i % 2) + '@example.com', member: i % 2 ? 'デモ花子' : 'デモ太郎' }); }), todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
+          goals: g0, todayCalls: [], deals: demoMark(D.map(function (d, i) { return Object.assign({}, d, { owner: 'demo' + (i % 2) + '@example.com', member: i % 2 ? 'デモ花子' : 'デモ太郎' }); })), yomi: DEMO_YOMI, ops: DEMO_OPS, todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
       }
       var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
-      return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: D.filter(function (d) { return !d.noChance; }),
+      return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: demoMark(D.filter(function (d) { return !d.noChance; })), yomi: DEMO_YOMI, ops: DEMO_OPS,
         todayLog: logs.filter(function (l) { return true; }).map(function (l) { return l; }), week: w, areas: areas, sfLoaded: true, total: P.length, goals: goals(0) };
     },
     searchProspects: function (o) {
