@@ -662,10 +662,11 @@ function pCard(p){
     '<div class="ft"><span class="note">'+(isDone?'記録済　':'')+esc(last)+'</span>'+dueChip(p.next)+'</div></button>';
 }
 function dealNext(d){var a=d.nextCall,b=d.next;if(a&&b)return a<b?a:b;return a||b||null}
+function dKey(d){return(d.owner?d.owner+'|':'')+d.row}
 function dCard(d){
   var prods=String(d.product||'').split(/\s*\/\s*|、/).filter(Boolean);
-  return'<button class="cd" data-d="'+esc(d.row)+'">'+
-    '<div class="chips">'+(d.status?'<span class="chip '+(/運用/.test(d.status)?'g':/掘り起こし/.test(d.status)?'y':'')+'">'+esc(d.status)+'</span>':'')+
+  return'<button class="cd" data-d="'+esc(dKey(d))+'">'+
+    '<div class="chips">'+(d.member?'<span class="chip">'+esc(d.member)+'</span>':'')+(d.status?'<span class="chip '+(/運用/.test(d.status)?'g':/掘り起こし/.test(d.status)?'y':'')+'">'+esc(d.status)+'</span>':'')+
     prods.map(function(x){return'<span class="chip" style="font-weight:500">'+esc(x)+'</span>'}).join('')+'</div>'+
     '<div class="nm">'+esc(d.name)+'</div><div class="mm">'+esc(d.latest||'最新の連絡なし')+'</div>'+
     '<div class="ft"><b>'+esc(d.amount!=null?yen(d.amount):(d.amountRaw||'金額未定'))+'</b><span class="note">'+
@@ -885,7 +886,7 @@ function undo(logId){
 
 /* ---------- 商談シート ---------- */
 function openD(row){
-  var d=(B.deals||[]).filter(function(x){return String(x.row)===String(row)})[0];if(!d)return;
+  var d=(B.deals||[]).filter(function(x){return dKey(x)===String(row)})[0];if(!d)return;
   var info=[
     ['ステータス',d.status],['提案商品',d.product],['提案金額',d.amount!=null?yen(d.amount):(d.amountRaw||'')],
     ['次回アクション日',d.next?md(d.next):''],['直近商談日',d.lastMtg?md(d.lastMtg):''],['最終接点日',d.lastTouch?md(d.lastTouch):''],
@@ -910,7 +911,7 @@ function openD(row){
     if(nextCall===(d.nextCall||null)&&!nc){closeOv();return}
     if(nc&&!confirmNc(d))return;
     busy=true;var btn=$('#sv');btn.disabled=true;btn.textContent='保存中…';$('#derr').textContent='';
-    call('updateDeal',{row:d.row,rowCheckId:d.rowCheckId,nextCall:nextCall,noChance:nc})
+    call('updateDeal',{row:d.row,rowCheckId:d.rowCheckId,nextCall:nextCall,noChance:nc,owner:d.owner||undefined})
     .then(function(r){
       busy=false;
       if(!r||r.ok===false){btn.disabled=false;btn.textContent='保存する';$('#derr').textContent=failMsg(r);return}
@@ -2050,10 +2051,10 @@ lifeStart();
 function isMgr(){return!!(B&&B.role==='manager')}
 function applyRole(){
   var m=isMgr();
-  $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank'].indexOf(b.dataset.v)<0});
+  $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank','deals'].indexOf(b.dataset.v)<0});
   ['#apo-fab','#add-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=m});
   $('#mgr-panel').hidden=!m;
-  if(m){if(['pet','rank'].indexOf(curView)<0)curView='pet';rMgr()}
+  if(m){if(['pet','rank','deals'].indexOf(curView)<0)curView='pet';rMgr()}
 }
 function rMgr(){
   var g=B.mgr;if(!g)return;
@@ -2066,9 +2067,7 @@ function rMgr(){
     '<div class="note">アポ・振り返り・商談・同行商談のポイントで育ちます。'+esc(g.max)+'ポイントでレジェンドです。</div>'+
     '<table class="mgrt"><thead><tr><th></th><th>今日</th><th>期間</th><th>点</th><th>ポイント</th></tr></thead><tbody>'+rows+'</tbody>'+
     '<tfoot><tr><td>合計</td><td></td><td></td><td></td><td class="n"><b>'+esc(g.points)+'</b> / '+esc(g.max)+'</td></tr></tfoot></table>'+
-    (g.kpiError?'<div class="note">KPIシート：'+esc(g.kpiError)+'</div>':'')+
-    '<div class="ph" style="margin-top:16px"><h2>掘り起こしリマインド</h2><span class="note">メンバーの過去商談管理から</span></div>'+
-    (rm?'<ul class="mgrr">'+rm+'</ul>':empty('いま声をかける案件はありません',''));
+    (g.kpiError?'<div class="note">KPIシート：'+esc(g.kpiError)+'</div>':'');
 }
 
 /* ---------- アプリの色（16色から選ぶ。人ごとにサーバーに保存、端末にも覚えて最初のちらつきを防ぐ） ---------- */
@@ -2155,7 +2154,7 @@ function start(r){
   listState={area:'すべて',status:'未架電',q:'',items:[],total:0,loading:false,seq:listState.seq+1};listLoaded=false;$('#q').value='';
   var who=/^demo@/.test(r.me||'')?'みなさん':'みなさん';
   var sk=r.streak;
-  $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+(sk&&sk.days?'　<span class="streak">連続 '+esc(sk.days)+' 営業日ログイン'+(sk.best>sk.days?'（最長 '+esc(sk.best)+'）':'')+'</span>':'')+'<br>'+who+'、おつかれさまです'+
+  $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+(sk&&sk.days?'　<span class="streak">連続 '+esc(sk.days)+' 営業日ログイン'+(sk.best>sk.days?'（最長 '+esc(sk.best)+'）':'')+'</span>':'')+'<br>'+(r.kana?esc(r.kana)+'さん':who)+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
   gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();applyRole();go(curView);});
 }

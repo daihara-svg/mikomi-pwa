@@ -123,7 +123,7 @@
             sum: sum, today: { mail: 12, apo: 1, review: 0, meeting: 2, accompany: 1 }, mailReady: true, kpiError: null,
             reminders: [{ member: 'デモ太郎', name: '株式会社さくら商事', status: '受注掘り起こし', due: addDays(-1), lastTouch: addDays(-35), latest: '10/30 メール：お礼と次回の提案時期を確認', why: '予定日を過ぎています' },
                         { member: 'デモ花子', name: '株式会社みなとテック', status: 'ヨミ', due: today, lastTouch: addDays(-3), latest: '12/01 Slack：見積の再送を依頼', why: '今日が予定日' }] },
-          goals: g0, todayCalls: [], deals: [], todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
+          goals: g0, todayCalls: [], deals: D.map(function (d, i) { return Object.assign({}, d, { owner: 'demo' + (i % 2) + '@example.com', member: i % 2 ? 'デモ花子' : 'デモ太郎' }); }), todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
       }
       var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
       return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: D.filter(function (d) { return !d.noChance; }),
@@ -188,6 +188,7 @@
     },
     updateDeal: function (r) {
       var d = D.filter(function (x) { return x.row === r.row; })[0]; if (!d) return { ok: false, code: 'MOVED' };
+      if (r.owner) d = Object.assign(d, { owner: r.owner, member: r.owner.indexOf('demo1') === 0 ? 'デモ花子' : 'デモ太郎' });
       if (r.nextCall !== undefined) d.nextCall = r.nextCall || null; if (r.noChance) d.noChance = true;
       return { ok: true, deal: d };
     }
