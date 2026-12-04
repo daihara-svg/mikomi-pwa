@@ -38,7 +38,7 @@ button{cursor:pointer;border:0;background:none}
 button:disabled{cursor:default;opacity:.6}
 :focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 a{color:var(--pink-d)}
-.hero{background:linear-gradient(160deg,#ff7aae,#ff4f8f 60%,#f2397e);color:#fff;padding:22px max(4vw,14px) 70px;border-radius:0 0 40px 40px}
+.hero{background:var(--hero,linear-gradient(160deg,#ff7aae,#ff4f8f 60%,#f2397e));color:#fff;padding:22px max(4vw,14px) 70px;border-radius:0 0 40px 40px}
 .hero-in{max-width:calc(1100px - 2*max(4vw,14px));margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
 .hello{font-size:15px;opacity:.92;margin:0}
 h1{font:800 clamp(26px,5vw,38px)/1.1 "M PLUS Rounded 1c",sans-serif;margin:4px 0 14px;text-wrap:balance}
@@ -430,13 +430,20 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .mgrr{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .mgrr li{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px 12px}
 .mgrr b{display:block;margin:4px 0 2px}
+.hero{position:relative}
+.thbtn{position:absolute;right:max(4vw,14px);top:14px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;display:grid;place-items:center;z-index:3}
+.thg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.thc{display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:16px;border:2px solid transparent;background:var(--bg)}
+.thc i{display:block;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.thc span{font-size:11px;font-weight:700;color:var(--sub)}
+.thc.on{border-color:var(--pink)}
 </style>
 </head>
 <body>
 <div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span></div>
 
 <div id="app" hidden>
-<header class="hero">
+<header class="hero"><button type="button" class="thbtn" id="th-btn" aria-label="アプリの色を変える" title="アプリの色を変える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg></button>
   <div class="hero-in">
     <div>
       <p class="hello" id="today-label"></p>
@@ -2061,6 +2068,47 @@ function rMgr(){
     '<div class="ph" style="margin-top:16px"><h2>掘り起こしリマインド</h2><span class="note">メンバーの過去商談管理から</span></div>'+
     (rm?'<ul class="mgrr">'+rm+'</ul>':empty('いま声をかける案件はありません',''));
 }
+
+/* ---------- アプリの色（16色から選ぶ。人ごとにサーバーに保存、端末にも覚えて最初のちらつきを防ぐ） ---------- */
+var THEMES=[
+ {k:'pink',n:'ピンク',m:'#ff5c9a',d:'#e23d7f',b:'#ffe1ec',l:'#ffd9e7',bg:'#fff4f8',h:['#ff7aae','#ff4f8f','#f2397e']},
+ {k:'sky',n:'水色',m:'#3fb2e8',d:'#1d8fc9',b:'#dff2fc',l:'#c9e9f8',bg:'#f2faff',h:['#6cc8f2','#3fb2e8','#1f95d1']},
+ {k:'blue',n:'ブルー',m:'#3d7de0',d:'#2a62bd',b:'#e1ebfb',l:'#cddcf6',bg:'#f4f8ff',h:['#6a9cf0','#3d7de0','#2a5fbf']},
+ {k:'navy',n:'ネイビー',m:'#34528f',d:'#243a6a',b:'#e2e8f3',l:'#cfd8ea',bg:'#f5f7fb',h:['#4f6fae','#34528f','#22386a']},
+ {k:'mint',n:'ミント',m:'#2fbf9a',d:'#1e9a7c',b:'#dcf6ee',l:'#c7eee2',bg:'#f2fcf8',h:['#5bd3b3','#2fbf9a','#1e9f80']},
+ {k:'green',n:'グリーン',m:'#45b04a',d:'#2f8f35',b:'#e2f4e2',l:'#cdebcf',bg:'#f5fbf5',h:['#6cc670','#45b04a','#2f8f35']},
+ {k:'lime',n:'ライム',m:'#8dc21f',d:'#6c9a12',b:'#eef7d8',l:'#e1efbf',bg:'#fafdf2',h:['#a9d64a','#8dc21f','#6c9a12']},
+ {k:'yellow',n:'イエロー',m:'#e8b400',d:'#b88c00',b:'#fff4cc',l:'#ffecad',bg:'#fffbee',h:['#f5cc3a','#e8b400','#c49600']},
+ {k:'orange',n:'オレンジ',m:'#ff8a3d',d:'#e0661c',b:'#ffe8d8',l:'#ffdcc4',bg:'#fff7f1',h:['#ffa55f','#ff8a3d','#e8691f']},
+ {k:'coral',n:'コーラル',m:'#ff6f61',d:'#e04a3d',b:'#ffe3e0',l:'#ffd2cd',bg:'#fff6f5',h:['#ff8d82','#ff6f61','#e5493c']},
+ {k:'red',n:'レッド',m:'#e5394b',d:'#bf2233',b:'#fde0e3',l:'#f9ccd1',bg:'#fff5f6',h:['#ef6070','#e5394b','#c42234']},
+ {k:'purple',n:'パープル',m:'#9b5de5',d:'#7a3fc4',b:'#efe4fc',l:'#e2d2f8',bg:'#faf6ff',h:['#b47ff0','#9b5de5','#7a3fc4']},
+ {k:'lavender',n:'ラベンダー',m:'#a58be8',d:'#8467cc',b:'#eee8fb',l:'#e2d9f7',bg:'#faf8ff',h:['#bba6ef','#a58be8','#8467cc']},
+ {k:'brown',n:'ブラウン',m:'#a86b3c',d:'#84512a',b:'#f4e8dd',l:'#ead8c8',bg:'#fcf8f4',h:['#c08658','#a86b3c','#84512a']},
+ {k:'gray',n:'グレー',m:'#6b7a8f',d:'#4f5c6e',b:'#e8ecf1',l:'#d9dfe7',bg:'#f7f9fb',h:['#8a98ab','#6b7a8f','#4f5c6e']},
+ {k:'black',n:'ブラック',m:'#3a3f4b',d:'#22262e',b:'#e4e6ea',l:'#d3d6dc',bg:'#f6f7f8',h:['#565c6a','#3a3f4b','#22262e']}
+];
+function applyTheme(k){
+  var t=THEMES.filter(function(x){return x.k===k})[0]||THEMES[0],r=document.documentElement.style;
+  r.setProperty('--pink',t.m);r.setProperty('--pink-d',t.d);r.setProperty('--blush',t.b);r.setProperty('--line',t.l);r.setProperty('--bg',t.bg);
+  r.setProperty('--hero','linear-gradient(160deg,'+t.h[0]+','+t.h[1]+' 60%,'+t.h[2]+')');
+  var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute('content',t.m);
+  try{localStorage.setItem('mikomi-theme',t.k)}catch(e){}
+}
+function openTheme(){
+  var cur=(B&&B.theme)||'pink';
+  $('#sheet').innerHTML='<h3>アプリの色</h3><div class="note">好きな色を選んでください。スマホとパソコンの両方に反映されます。</div>'+
+    '<div class="thg">'+THEMES.map(function(t){return'<button class="thc'+(t.k===cur?' on':'')+'" data-th="'+t.k+'"><i style="background:linear-gradient(160deg,'+t.h[0]+','+t.h[2]+')"></i><span>'+esc(t.n)+'</span></button>'}).join('')+'</div>'+
+    '<div class="row"><button class="btn s" id="cl">閉じる</button></div>';
+  openOv();$('#cl').onclick=closeOv;
+  $$('#sheet [data-th]').forEach(function(b){b.onclick=function(){
+    var k=b.dataset.th;applyTheme(k);if(B)B.theme=k;
+    $$('#sheet [data-th]').forEach(function(x){x.classList.toggle('on',x===b)});
+    call('setTheme',k).catch(function(){});
+  }});
+}
+$('#th-btn').onclick=openTheme;
+try{var _th=localStorage.getItem('mikomi-theme');if(_th)applyTheme(_th)}catch(e){}
 /* ---------- 起動 ---------- */
 function showState(title,msg,retry){
   clearInterval(gT);
@@ -2085,6 +2133,7 @@ function start(r){
     return;
   }
   B=r;TODAY=r.today;T0=dt(TODAY);
+  if(r.theme)applyTheme(r.theme);
   petFx=[];petViewStage=null;petStageSeen=B.goals&&B.goals.pet?+B.goals.pet.stage:null;
   if(B.goals&&B.goals.pet&&+B.goals.pet.ate>0)petFx.push({type:'feed',n:+B.goals.pet.ate,cause:''});
   doneKeys={};

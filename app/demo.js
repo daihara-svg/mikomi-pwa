@@ -165,6 +165,7 @@
       return { ok: true, collection: col, news: news };
     },
     getCollection: function () { return { ok: true, collection: col }; },
+    setTheme: function (k) { return { ok: true, theme: k }; },
     addProspect: function (r) {
       r = r || {}; var cid = String(r.customerId || '').trim();
       if (!cid) return { ok: false, code: 'ERROR', message: '顧客IDを入れてください（英数字）' };
