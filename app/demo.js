@@ -198,6 +198,7 @@
     getCollection: function () { return { ok: true, collection: col }; },
     setTheme: function (k) { return { ok: true, theme: k }; },
     afterSave: function () { return { ok: true, goals: goals(0) }; },
+    claimGacha: function () { if (window.__demoClaimed) return { ok: true, results: [] }; window.__demoClaimed = true; return { ok: true, results: [demoGacha()] }; },
     saveTask: function (r) {
       var st = DEMO_TASKS, t = r.task || {};
       if (r.op === 'add') { t.id = 'm' + Date.now(); t.created = Date.now(); st.manual.push(t); }

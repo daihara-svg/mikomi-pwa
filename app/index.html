@@ -630,7 +630,7 @@ body[data-view="rank"] #apo-fab{display:none}
   </section>
 </main>
 
-<button type="button" id="apo-fab" class="fab" aria-label="アポ獲得を記録">＋ アポ獲得</button>
+<button type="button" id="apo-fab" class="fab" aria-label="アポ獲得を記録" hidden style="display:none">＋ アポ獲得</button>
 <nav aria-label="メニュー">
   <button data-v="pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7c-4.5 0-7 3.2-7 7s2.6 6 7 6 7-2.2 7-6-2.5-7-7-7z"/><path d="M12 7c0-2 1-3.5 3-4M12 7c-.5-1.6-1.6-2.6-3.2-2.8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>ペット</button>
   <button data-v="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>ランキング</button>
@@ -2105,6 +2105,22 @@ function runFieldEat(){
 }
 function fieldSparkle(host,n){for(var i=0;i<n;i++){(function(k){setTimeout(function(){var e=document.createElement('i');e.className='gspark';var z=8+Math.random()*16;e.style.position='absolute';e.style.width=e.style.height=z+'px';e.style.left=Math.random()*host.clientWidth+'px';e.style.top=Math.random()*host.clientHeight+'px';host.appendChild(e);setTimeout(function(){e.remove()},1700)},k*35)})(i)}}
 function gameNormJs(x){return String(x||'').replace(/\s/g,'')}
+
+/* ---------- アポ報告シートに載ったら、アプリが前にあるときにガチャを引く ---------- */
+var gachaQ=[],claimBusy=false;
+function claimGachaNow(){
+  if(claimBusy||document.hidden||!B||B.role==='manager')return;
+  claimBusy=true;
+  call('claimGacha',{}).then(function(r){claimBusy=false;if(r&&r.ok!==false&&r.results&&r.results.length){gachaQ=gachaQ.concat(r.results);runGachaQ()}}).catch(function(){claimBusy=false});
+}
+function runGachaQ(){
+  if(!gachaQ.length)return;
+  if(document.querySelector('.gacha,.eatsc')||document.hidden){setTimeout(runGachaQ,800);return}
+  var g=gachaQ.shift();toast('アポ報告を確認しました！ ガチャを引きます',{});
+  setTimeout(function(){showGacha(g);setTimeout(runGachaQ,1500)},900);
+}
+setInterval(claimGachaNow,60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(claimGachaNow,800)});
 /* ---------- アポ獲得ガチャ（5段階）。★5 は「超激レア！」と画面いっぱいのきらきら ---------- */
 function sparkleScreen(n){
   for(var i=0;i<n;i++){(function(k){setTimeout(function(){var e=document.createElement('i');e.className='gspark';
@@ -2478,7 +2494,7 @@ function isMgr(){return!!(B&&B.role==='manager')}
 function applyRole(){
   var m=isMgr();
   $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank','deals'].indexOf(b.dataset.v)<0});
-  ['#apo-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=m});
+  ['#apo-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=true});
   $('#mgr-panel').hidden=!m;
   if(m){if(['pet','rank','deals'].indexOf(curView)<0)curView='deals';rMgr()}
 }
@@ -2582,7 +2598,7 @@ function start(r){
   var sk=r.streak;
   $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+(sk&&sk.days?'　<span class="streak">連続 '+esc(sk.days)+' 営業日ログイン'+(sk.best>sk.days?'（最長 '+esc(sk.best)+'）':'')+'</span>':'')+'<br>'+(r.kana?esc(r.kana)+'さん':who)+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
-  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();applyRole();go(curView);});
+  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();applyRole();go(curView);setTimeout(claimGachaNow,2500);});
 }
 /* 読み込みの充電ゲージ：届くまでは95%に向かってだんだん増え、届いたら100%にしてから画面を出す */
 var gT=null,gP=0;
