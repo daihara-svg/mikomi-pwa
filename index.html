@@ -437,6 +437,8 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .thc i{display:block;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
 .thc span{font-size:11px;font-weight:700;color:var(--sub)}
 .thc.on{border-color:var(--pink)}
+.petstage.huge{overflow:visible;z-index:2}
+.petstage.huge .petbg{border-radius:24px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -954,7 +956,7 @@ function party(){
 
 /* ---------- ペット ---------- */
 var PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="#e23d7f" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
-var PET_SIZE=[96,92,112,132,150,168,186];   // 段階ごとの横幅(px)
+var PET_SIZE=[96,100,140,200,280,380,500];   // 段階ごとの横幅(px)。終盤は画面からはみ出す大きさ（2026-12-04 指示）
 var petBusy=false,petTimer=null,petStageSeen=null,petViewStage=null,petFx=[],petCause='',petIdle=null;
 function petInfo(){return B&&B.goals&&B.goals.pet?B.goals.pet:null}
 function eggSvg(o){
@@ -1247,6 +1249,7 @@ function drawPet(st,mood){
   var p=petInfo()||{},pet=$('#pet'),w=$('#pet-walker'),stage=$('#pet-stage');
   var size=PET_SIZE[st]*(mood==='はらぺこ'&&st>0?.9:1);
   pet.style.width=size+'px';
+  stage.classList.toggle('huge',size>stage.clientHeight-40);
   pet.className='pet'+(mood==='はらぺこ'?' hungry':'')+(mood==='ねむい'?' sleepy':'');
   pet.innerHTML=(st===0?eggSvg(p):petSvg(st,mood,p))+(mood==='ねむい'?'<div style="position:absolute;left:'+(st>=6?'78%':'62%')+';top:'+(st>=6?'26%':'18%')+';width:0;height:0"><span class="zz" style="font-size:26px">Z</span><span class="zz" style="font-size:20px;left:10px">z</span><span class="zz" style="font-size:15px;left:20px">z</span></div>':'');
   w.style.setProperty('--r',Math.max(0,Math.min(160,(stage.clientWidth-size)/2-18))+'px');
@@ -1539,7 +1542,7 @@ function rRank(){
   var field=src.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'ja')});
   $('#pets-body').innerHTML='<div class="pets" id="pets-stage">'+seasonFx(seasonNow())+field.map(function(m,i){
     var st=m.pet?Math.max(0,Math.min(6,+m.pet.stage||0)):0;
-    var size=Math.round(PET_SIZE[st]*(rows>1?.5:.62));
+    var size=Math.round(Math.min(Math.min(innerWidth,1000)*0.85,PET_SIZE[st]*0.66)); // 原っぱは画面いっぱいまで
     var top=rows>1?(i<cols?172:298):230;
     var dur=(11+((i*7)%6)).toFixed(1),delay=(-(i*2.3)).toFixed(1);
     return'<div class="walker'+(st===0?' still':'')+'" style="top:'+top+'px;--r:0px;animation-duration:'+dur+'s;animation-delay:'+delay+'s" data-sz="'+size+'" data-c="'+(i%cols)+'" data-n="'+cols+'">'+
