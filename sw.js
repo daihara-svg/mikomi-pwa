@@ -1,5 +1,5 @@
 // 画面の部品だけを端末に保存し、オフラインでも画面の枠は開けるようにする。データ（API）は保存しない
-var CACHE = 'mikomi-20261204095414';
+var CACHE = 'mikomi-20261204100501';
 var SHELL = ['./', './index.html', './config.js', './gas-shim.js', './demo.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

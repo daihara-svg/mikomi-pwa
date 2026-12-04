@@ -577,11 +577,18 @@ var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){r
 
 /* ---------- サーバー呼び出し ---------- */
 function call(fn,arg){
-  return new Promise(function(res,rej){
+  var p=new Promise(function(res,rej){
     if(!window.google||!google.script||!google.script.run){rej(new Error('NO_GAS'));return}
     var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);
     arg===undefined?r[fn]():r[fn](arg);
   });
+  if(['saveCall','addApo','undoCall'].indexOf(fn)>=0)p.then(function(r){if(r&&r.ok!==false)afterSaveSoon()},function(){});
+  return p;
+}
+var afterT=null;
+function afterSaveSoon(){
+  clearTimeout(afterT);
+  afterT=setTimeout(function(){call('afterSave').then(function(r){if(r&&r.ok!==false&&r.goals&&B){applyGoals(r.goals);if(curView==='log')rLog()}}).catch(function(){})},1500);
 }
 function errMsg(e){
   var m=(e&&(e.message||e))||'';
@@ -838,13 +845,25 @@ function openP(key){
     if(busy)return;
     var memo=$('#memo').value.trim(),next=$('#nd').value||null,ngEl=$('#ng'),ng=ngEl?ngEl.checked:!!p.ng;
     if(!sel.r&&memo===(p.memo||'')&&next===(p.next||null)&&ng===!!p.ng){closeOv();return}
-    busy=true;var btn=$('#sv');btn.disabled=true;btn.textContent='保存中…';$('#perr').textContent='';
-    var oldKey=p.key;
-    call('saveCall',{key:p.key,rowCheckId:p.rowCheckId,result:sel.r||null,memo:memo,next:next,ng:ngEl?ng:null})
+    var oldKey=p.key,before=JSON.parse(JSON.stringify(p)),result=sel.r;
+    // 先に画面だけ変えて閉じる（次の架電にすぐ移れるように）
+    var np=Object.assign({},p,{memo:memo,next:next});
+    if(result){np.called=true;if(TOUCH.indexOf(result)>=0)np.touched=true;np.lastResult=result}
+    if(ngEl)np.ng=ng;
+    replaceP(np,oldKey);
+    var tmpId='tmp'+Date.now();
+    if(result){doneKeys[oldKey]=true;B.todayLog=(B.todayLog||[]).concat([{id:tmpId,time:nowHM(),name:p.name,result:result,memo:memo,next:next,undone:false}])}
+    closeOv();render();if(curView==='list')rListItems();
+    toast((result?p.name+'：'+result:'保存しています…'),{});
+    if(result==='アポ獲得')party();
+    call('saveCall',{key:p.key,rowCheckId:p.rowCheckId,result:result||null,memo:memo,next:next,ng:ngEl?ng:null})
     .then(function(r){
-      busy=false;
-      if(!r||r.ok===false){btn.disabled=false;btn.textContent='記録する';$('#perr').textContent=failMsg(r);
-        if(r&&r.code==='MOVED')$('#perr').innerHTML+=' <button class="chip" id="rl">再読み込み</button>',$('#rl').onclick=reload;return}
+      if(!r||r.ok===false){
+        replaceP(before,oldKey);if(result){delete doneKeys[oldKey];B.todayLog=(B.todayLog||[]).filter(function(x){return x.id!==tmpId})}
+        render();if(curView==='list')rListItems();
+        toast(p.name+'：保存できませんでした。'+failMsg(r),{bad:true,action:'もう一度',fn:function(){openP(oldKey)}});return}
+      var sel={r:result};
+      B.todayLog=(B.todayLog||[]).filter(function(x){return x.id!==tmpId});
       replaceP(r.prospect,oldKey);
       if(sel.r==='アポ獲得'||(r.goals&&r.goals.newMilestone))petCause='apo';
       if(TOUCH.indexOf(sel.r)>=0)petFx.push({type:'bulb'});
@@ -854,12 +873,16 @@ function openP(key){
         doneKeys[(r.prospect&&r.prospect.key)||oldKey]=true;
         B.todayLog=(B.todayLog||[]).concat([{id:r.logId,time:nowHM(),name:p.name,result:sel.r,memo:memo,next:next,undone:false}]);
       }
-      closeOv();render();if(curView==='list')rListItems();
-      var msg=(sel.r?p.name+'：'+sel.r:'保存しました')+(r.relocated?'（行の位置が変わっていたため探し直して保存）':'');
+      render();if(curView==='list')rListItems();
+      var msg=(sel.r?p.name+'：'+sel.r+'（保存しました）':'保存しました')+(r.relocated?'（行の位置が変わっていたため探し直して保存）':'');
       lastUndo=r.logId?{logId:r.logId,name:p.name}:null;
       toast(msg,lastUndo?{action:'元に戻す',fn:function(){undo(lastUndo.logId)}}:{});
-      if(r.gacha)showGacha(r.gacha);else if(sel.r==='アポ獲得')party();
-    }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='記録する';$('#perr').textContent=errMsg(e)});
+      if(r.gacha)showGacha(r.gacha);
+    }).catch(function(e){
+      replaceP(before,oldKey);if(result){delete doneKeys[oldKey];B.todayLog=(B.todayLog||[]).filter(function(x){return x.id!==tmpId})}
+      render();if(curView==='list')rListItems();
+      toast(p.name+'：保存できませんでした。'+errMsg(e),{bad:true,action:'もう一度',fn:function(){openP(oldKey)}});
+    });
   };
 }
 function nowHM(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
