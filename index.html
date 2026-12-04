@@ -452,13 +452,37 @@ body[data-view="deals"] .hero{padding-bottom:58px}
 body[data-view="deals"] .hero h1{font-size:20px}
 body[data-view="deals"] .fab{padding:9px 14px;font-size:13px}
 body[data-view="deals"] main{padding-bottom:160px}
+/* 上の見出し（日付・あいさつ・件数・円グラフ）はなくす（2026-12-04 担当者の指示） */
+.hero{display:none!important}
+main{margin-top:14px!important}
+.thbtn{position:fixed!important;top:10px!important;right:max(14px,env(safe-area-inset-right))!important;background:var(--pink)!important;color:var(--on,#fff)!important;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.view>.panel:first-child .ph{padding-right:46px}
+/* ランキング：ペットと2つのランキングを1画面に（2026-12-04 担当者の指示） */
+#v-rank>.panel{margin-bottom:12px}
+#v-rank .panel{padding-top:12px;padding-bottom:12px}
+#v-rank .ph{margin-bottom:6px}
+.rk2{display:grid;gap:12px}
+.rk2>.panel{margin:0!important}
+#v-rank .rk{gap:5px}
+#v-rank .rk li{grid-template-columns:30px 34px minmax(0,1fr) auto;padding:4px 10px 4px 6px;border-radius:14px}
+#v-rank .rk .no{width:28px;height:28px;font-size:14px}
+#v-rank .rk .mini{width:34px;height:32px}
+#v-rank .rk .who b{font-size:14px}
+#v-rank .rk .num b{font-size:17px}
+#v-rank .rk .num span{font-size:11px}
+@media(min-width:800px){
+  .rk2{grid-template-columns:1fr 1fr}
+  .rk2 #pr-body,.rk2 #rk-body{max-height:max(240px,calc(100vh - 34vh - 275px));overflow:auto}
+}
+body[data-view="rank"] #apo-fab{display:none}
 </style>
 </head>
 <body>
 <div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span></div>
 
 <div id="app" hidden>
-<header class="hero"><button type="button" class="thbtn" id="th-btn" aria-label="アプリの色を変える" title="アプリの色を変える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg></button>
+<button type="button" class="thbtn" id="th-btn" aria-label="アプリの色を変える" title="アプリの色を変える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg></button>
+<header class="hero">
   <div class="hero-in">
     <div>
       <p class="hello" id="today-label"></p>
@@ -538,6 +562,7 @@ body[data-view="deals"] main{padding-bottom:160px}
       <div class="ph"><h2>みんなのペット</h2><span class="note">架電するほど大きく育ちます</span></div>
       <div id="pets-body"></div>
     </div>
+    <div class="rk2">
     <div class="panel">
       <div class="ph"><h2 id="pr-title">期間の累計ランキング</h2><span class="note" id="pr-at"></span></div>
       <div class="seg rkm" id="pr-seg"></div>
@@ -548,7 +573,8 @@ body[data-view="deals"] main{padding-bottom:160px}
       <div class="seg rkm" id="rk-seg"></div>
       <div id="rk-body"></div>
     </div>
-    <div class="panel">
+    </div>
+    <div class="panel" hidden>
       <div class="ph"><h2>チーム戦</h2><span class="note">課ごとの1人あたり架電数</span></div>
       <div class="seg" id="tm-seg" style="margin-bottom:12px"></div>
       <div id="tm-body"></div>
@@ -1583,10 +1609,10 @@ function rRank(){
   if(!src.length){$('#pets-body').innerHTML='';return}
   var n=src.length,cols=n>3?Math.ceil(n/2):n,rows=n>3?2:1;
   var field=src.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'ja')});
-  $('#pets-body').innerHTML='<div class="pets" id="pets-stage">'+seasonFx(seasonNow())+field.map(function(m,i){
+  $('#pets-body').innerHTML='<div class="pets" id="pets-stage" style="height:'+PETS_H()+'px">'+seasonFx(seasonNow())+field.map(function(m,i){
     var st=m.pet?Math.max(0,Math.min(6,+m.pet.stage||0)):0;
     var size=Math.round(Math.min(Math.min(innerWidth,1000)*0.85,PET_SIZE[st]*0.66)); // 原っぱは画面いっぱいまで
-    var top=rows>1?(i<cols?172:298):230;
+    var FH=PETS_H(),top=rows>1?(i<cols?Math.round(FH*.52):Math.round(FH*.9)):Math.round(FH*.7);
     var dur=(11+((i*7)%6)).toFixed(1),delay=(-(i*2.3)).toFixed(1);
     return'<div class="walker'+(st===0?' still':'')+(m.pace&&m.pace.behind&&st>0?' sickw':'')+'" style="top:'+top+'px;--r:0px;animation-duration:'+dur+'s;animation-delay:'+delay+'s" data-sz="'+size+'" data-c="'+(i%cols)+'" data-n="'+cols+'">'+
       '<div class="facing" style="animation-duration:'+dur+'s;animation-delay:'+delay+'s"><div class="pet" style="width:'+size+'px;bottom:auto;top:0;transform:translate(-50%,-100%)">'+(st>0?petSvg(st,m.pace&&m.pace.behind?'はらぺこ':'ごきげん',m.pet):eggSvg(m.pet))+'</div></div>'+
@@ -1596,6 +1622,7 @@ function rRank(){
     w.style.left=((+w.dataset.c+.5)*cw)+'px';
     w.style.setProperty('--r',Math.max(0,Math.min((cw-sz)/2-6,(cw-96)/2))+'px')});
 }
+function PETS_H(){return innerWidth>=800?Math.max(220,Math.min(300,innerHeight*.34)):260}
 function fmt1(n){n=+n||0;return(Math.round(n*10)/10).toLocaleString('ja-JP',{maximumFractionDigits:1})}
 
 /* ---------- 画面切り替え ---------- */
