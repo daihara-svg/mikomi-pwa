@@ -446,6 +446,12 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .pet.sick::after,.sickw .pet::after{content:"";position:absolute;right:14%;top:22%;width:12%;aspect-ratio:2/3;background:#7fc4ff;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;opacity:.85;animation:lsweat 1.6s ease-in infinite}
 @keyframes lsweat{0%{transform:translateY(0);opacity:0}30%{opacity:.9}100%{transform:translateY(40%);opacity:0}}
 .pet.sick::before,.sickw .pet::before{content:"";position:absolute;left:24%;right:24%;top:16%;height:10%;background:repeating-linear-gradient(90deg,#6a7fd8 0 2px,transparent 2px 7px);opacity:.55;border-radius:4px}
+.streak{background:rgba(0,0,0,.2)!important}#s-src{background:rgba(0,0,0,.18);display:inline-block;border-radius:999px;padding:1px 10px}#s-src:empty{display:none}
+body[data-view="deals"] .ring{display:none}
+body[data-view="deals"] .hero{padding-bottom:58px}
+body[data-view="deals"] .hero h1{font-size:20px}
+body[data-view="deals"] .fab{padding:9px 14px;font-size:13px}
+body[data-view="deals"] main{padding-bottom:160px}
 </style>
 </head>
 <body>
@@ -1595,7 +1601,7 @@ function fmt1(n){n=+n||0;return(Math.round(n*10)/10).toLocaleString('ja-JP',{max
 /* ---------- 画面切り替え ---------- */
 var curView='deals',listLoaded=false;
 function go(v){
-  curView=v;
+  curView=v;document.body.dataset.view=v;
   $$('.view').forEach(function(x){x.hidden=x.id!=='v-'+v});
   $$('nav button').forEach(function(a){a.classList.toggle('on',a.dataset.v===v)});
   scrollTo(0,0);
