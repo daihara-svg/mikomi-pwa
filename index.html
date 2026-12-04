@@ -297,7 +297,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .pin{border:2px solid var(--pink);border-radius:14px;padding:8px 12px;font-size:18px;background:var(--bg);min-height:44px;width:min(100%,220px)}
 [hidden]{display:none!important}
 @media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr)}.ring{justify-self:center;order:-1}.hero{text-align:center}.pills{justify-content:center}}
-@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *):not(.licon *){animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:not(.pet):not(.pet *):not(#pet-walker):not(#pet-walker *):not(#pet-stage *):not(.pets *):not(.eatsc):not(.eatsc *):not(.rare):not(.rare *):not(.gspark):not(.gacha *):not(.spark):not(.sfall i):not(.lbub):not(.party):not(.party *):not(.licon *):not(.sick *):not(.sickw *){animation:none!important;transition:none!important}}
 .cpy{margin-left:6px;font-size:12px;border-radius:999px;padding:3px 10px;background:var(--blush);color:var(--pink-d);font-weight:700;vertical-align:middle}.cpy.ok{background:var(--mint);color:var(--mint-ink)}
 .qd.wd{margin-top:8px}
 .gauge{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 auto 6px}
@@ -439,6 +439,11 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .thc.on{border-color:var(--pink)}
 .petstage.huge{overflow:visible;z-index:2}
 .petstage.huge .petbg{border-radius:24px;overflow:hidden}
+.pet.sick svg,.sickw .pet svg{filter:saturate(.55) hue-rotate(40deg) brightness(.97);animation:lsick 1.6s ease-in-out infinite}
+@keyframes lsick{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(2%)}}
+.pet.sick::after,.sickw .pet::after{content:"";position:absolute;right:14%;top:22%;width:12%;aspect-ratio:2/3;background:#7fc4ff;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;opacity:.85;animation:lsweat 1.6s ease-in infinite}
+@keyframes lsweat{0%{transform:translateY(0);opacity:0}30%{opacity:.9}100%{transform:translateY(40%);opacity:0}}
+.pet.sick::before,.sickw .pet::before{content:"";position:absolute;left:24%;right:24%;top:16%;height:10%;background:repeating-linear-gradient(90deg,#6a7fd8 0 2px,transparent 2px 7px);opacity:.55;border-radius:4px}
 </style>
 </head>
 <body>
@@ -1272,10 +1277,11 @@ function petTime(mood){if(mood==='ねむい')return'night';var h=new Date().getH
 function petShown(){var p=petInfo();if(!p)return null;return petViewStage!=null?petViewStage:Math.max(0,Math.min(6,+p.stage||0))}
 function drawPet(st,mood){
   var p=petInfo()||{},pet=$('#pet'),w=$('#pet-walker'),stage=$('#pet-stage');
+  var sick=!!p.sick&&st>0&&mood!=='ねむい';if(sick)mood='はらぺこ';
   var size=PET_SIZE[st]*(mood==='はらぺこ'&&st>0?.9:1);
   pet.style.width=size+'px';
   stage.classList.toggle('huge',size>stage.clientHeight-40);
-  pet.className='pet'+(mood==='はらぺこ'?' hungry':'')+(mood==='ねむい'?' sleepy':'');
+  pet.className='pet'+(mood==='はらぺこ'?' hungry':'')+(mood==='ねむい'?' sleepy':'')+(sick?' sick':'');
   pet.innerHTML=(st===0?eggSvg(p):petSvg(st,mood,p))+(mood==='ねむい'?'<div style="position:absolute;left:'+(st>=6?'78%':'62%')+';top:'+(st>=6?'26%':'18%')+';width:0;height:0"><span class="zz" style="font-size:26px">Z</span><span class="zz" style="font-size:20px;left:10px">z</span><span class="zz" style="font-size:15px;left:20px">z</span></div>':'');
   w.style.setProperty('--r',Math.max(0,Math.min(160,(stage.clientWidth-size)/2-18))+'px');
   w.style.setProperty('--h',Math.round(size)+'px');
@@ -1570,8 +1576,8 @@ function rRank(){
     var size=Math.round(Math.min(Math.min(innerWidth,1000)*0.85,PET_SIZE[st]*0.66)); // 原っぱは画面いっぱいまで
     var top=rows>1?(i<cols?172:298):230;
     var dur=(11+((i*7)%6)).toFixed(1),delay=(-(i*2.3)).toFixed(1);
-    return'<div class="walker'+(st===0?' still':'')+'" style="top:'+top+'px;--r:0px;animation-duration:'+dur+'s;animation-delay:'+delay+'s" data-sz="'+size+'" data-c="'+(i%cols)+'" data-n="'+cols+'">'+
-      '<div class="facing" style="animation-duration:'+dur+'s;animation-delay:'+delay+'s"><div class="pet" style="width:'+size+'px;bottom:auto;top:0;transform:translate(-50%,-100%)">'+(st>0?petSvg(st,'ごきげん',m.pet):eggSvg(m.pet))+'</div></div>'+
+    return'<div class="walker'+(st===0?' still':'')+(m.pace&&m.pace.behind&&st>0?' sickw':'')+'" style="top:'+top+'px;--r:0px;animation-duration:'+dur+'s;animation-delay:'+delay+'s" data-sz="'+size+'" data-c="'+(i%cols)+'" data-n="'+cols+'">'+
+      '<div class="facing" style="animation-duration:'+dur+'s;animation-delay:'+delay+'s"><div class="pet" style="width:'+size+'px;bottom:auto;top:0;transform:translate(-50%,-100%)">'+(st>0?petSvg(st,m.pace&&m.pace.behind?'はらぺこ':'ごきげん',m.pet):eggSvg(m.pet))+'</div></div>'+
       '<span class="nm2'+(m.isMe?' me':'')+'">'+esc(m.name)+'</span></div>'}).join('')+'</div>';
   var stg=$('#pets-stage'),W=stg.clientWidth;
   $$('#pets-stage .walker').forEach(function(w){var sz=+w.dataset.sz,nc=+w.dataset.n,cw=W/nc;
