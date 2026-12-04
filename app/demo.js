@@ -35,7 +35,7 @@
     return { row: i + 2, rowCheckId: 'DEMOD' + i, customerId: 'DEMOD' + i, name: '株式会社' + heads[(i + 5) % heads.length] + tails[(i + 2) % tails.length],
       status: x[0], product: x[1], amount: x[2], amountRaw: x[2] ? x[2].toLocaleString('ja-JP') + '円' : '（記入なし）',
       next: addDays(i + 1), lastMtg: addDays(-(i + 3)), lastTouch: addDays(-i), latest: (i + 1) + '日前 メール：提案資料を送付し確認を依頼',
-      result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1) };
+      result: '', nextCall: i % 2 ? addDays(i + 2) : null, noChance: false, address: '東京都港区デモ町' + (i + 1), tel: i % 3 === 2 ? null : '03-0000-' + String(2000 + i) };
   });
   var logs = [], seq = 0;
   // デモのコレクション（少しだけ集まった状態）

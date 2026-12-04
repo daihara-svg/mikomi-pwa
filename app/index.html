@@ -60,6 +60,8 @@ h2{font-size:20px;margin:0;font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .cd{background:var(--bg);border:2px solid var(--line);border-radius:22px;padding:14px 16px;text-align:left;display:block;width:100%;transition:transform .15s,border-color .15s}
 .cd:hover{border-color:var(--pink);transform:translateY(-2px)}
+.cd{cursor:pointer}.dtel{display:flex;align-items:center;gap:8px;margin:4px 0 2px;font-size:14px}.dtel a{color:var(--ink);font-weight:700;text-decoration:none}
+#deal-seg small{opacity:.7;font-size:11px}
 .cd.alert{border-color:var(--honey)}
 .cd.stop{border-color:var(--red)}
 .cd .nm{font-weight:700;font-size:16px;margin:6px 0 2px;overflow-wrap:anywhere}
@@ -470,7 +472,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 </header>
 
 <main>
-  <section id="v-today" class="view">
+  <section id="v-today" class="view" hidden>
     <div class="panel">
       <div class="ph"><h2>今日かける会社</h2><span class="note" id="today-note">タップして結果を記録</span></div>
       <div class="grid" id="today-list"></div>
@@ -495,9 +497,10 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 
   <section id="v-deals" class="view" hidden>
     <div class="panel">
-      <div class="ph"><h2>商談中の案件</h2><span class="note">タップで次回架電日・ノーチャンスを更新</span></div>
+      <div class="ph"><h2>商談</h2><span class="note">タップで次回架電日・ノーチャンスを更新</span></div>
+      <div class="tools"><input class="search" id="dq" type="search" placeholder="社名で検索" aria-label="社名で検索"></div>
+      <div class="seg" id="deal-seg" style="margin-bottom:10px"></div>
       <div class="sum" id="deal-sum"></div>
-      <div class="seg" id="deal-seg" style="margin-bottom:12px"></div>
       <div class="grid" id="deals"></div>
     </div>
   </section>
@@ -558,14 +561,11 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
   </section>
 </main>
 
-<button type="button" id="add-fab" class="fab fab2" aria-label="見込みを追加">＋ 見込み追加</button>
 <button type="button" id="apo-fab" class="fab" aria-label="アポ獲得を記録">＋ アポ獲得</button>
 <nav aria-label="メニュー">
   <button data-v="pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7c-4.5 0-7 3.2-7 7s2.6 6 7 6 7-2.2 7-6-2.5-7-7-7z"/><path d="M12 7c0-2 1-3.5 3-4M12 7c-.5-1.6-1.6-2.6-3.2-2.8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>ペット</button>
   <button data-v="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>ランキング</button>
-  <button data-v="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>今日</button>
-  <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>リスト</button>
-  <button data-v="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>商談</button>
+  <button data-v="deals" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>商談</button>
   <button data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>記録</button>
 </nav>
 </div>
@@ -631,7 +631,8 @@ function fetched(s){
 /* ---------- 状態 ---------- */
 var B=null;            // getBootstrap の返り値
 var listState={area:'すべて',status:'未架電',q:'',items:[],total:0,loading:false,seq:0};
-var dseg='立ち上げ'; // 商談タブの初期表示（2026-12-03 担当者の指示）
+var dseg='ヨミ',dq=''; // 商談タブの初期表示はヨミ（2026-12-04 担当者の指示）
+var DSEG_ORDER=['ヨミ','運用中','受注掘り起こし','立ち上げ'];
 var lastUndo=null;     // {logId,name}
 var doneKeys={};       // 今日記録した会社（key）
 
@@ -676,14 +677,18 @@ function pCard(p){
 }
 function dealNext(d){var a=d.nextCall,b=d.next;if(a&&b)return a<b?a:b;return a||b||null}
 function dKey(d){return(d.owner?d.owner+'|':'')+d.row}
+function dTel(d){
+  if(!d.tel)return'';
+  return'<div class="dtel"><a href="tel:'+esc(String(d.tel).replace(/[^\d+]/g,''))+'">📞 '+esc(d.tel)+'</a><button type="button" class="cpy" data-copytel="'+esc(d.tel)+'">コピー</button></div>';
+}
 function dCard(d){
   var prods=String(d.product||'').split(/\s*\/\s*|、/).filter(Boolean);
-  return'<button class="cd" data-d="'+esc(dKey(d))+'">'+
+  return'<div class="cd" role="button" tabindex="0" data-d="'+esc(dKey(d))+'">'+
     '<div class="chips">'+(d.member?'<span class="chip">'+esc(d.member)+'</span>':'')+(d.status?'<span class="chip '+(/運用/.test(d.status)?'g':/掘り起こし/.test(d.status)?'y':'')+'">'+esc(d.status)+'</span>':'')+
     prods.map(function(x){return'<span class="chip" style="font-weight:500">'+esc(x)+'</span>'}).join('')+'</div>'+
-    '<div class="nm">'+esc(d.name)+'</div><div class="mm">'+esc(d.latest||'最新の連絡なし')+'</div>'+
+    '<div class="nm">'+esc(d.name)+'</div>'+dTel(d)+'<div class="mm">'+esc(d.latest||'最新の連絡なし')+'</div>'+
     '<div class="ft"><b>'+esc(d.amount!=null?yen(d.amount):(d.amountRaw||'金額未定'))+'</b><span class="note">'+
-    (d.nextCall?'次回架電 '+md(d.nextCall):'次回アクション '+md(d.next))+'</span></div></button>';
+    (d.nextCall?'次回架電 '+md(d.nextCall):'次回アクション '+md(d.next))+'</span></div></div>';
 }
 function empty(a,b){return'<div class="empty"><b>'+a+'</b>'+(b||'')+'</div>'}
 
@@ -756,17 +761,18 @@ function loadList(reset){
 }
 function rDeals(){
   var ds=B.deals||[];
-  var sts=[];ds.forEach(function(d){var k=d.status||'（ステータスなし）';if(sts.indexOf(k)<0)sts.push(k)});
-  $('#deal-sum').innerHTML=sts.map(function(st){
-    var g=ds.filter(function(d){return(d.status||'（ステータスなし）')===st});
-    var sum=g.reduce(function(a,d){return a+(d.amount||0)},0);
-    return'<div><span>'+esc(st)+'</span><b>'+g.length+'件</b><span>'+(sum?esc(yen(sum)):'金額未定')+'</span></div>'}).join('');
-  if(dseg!=='すべて'&&sts.indexOf(dseg)<0)dseg='すべて';
-  $('#deal-seg').innerHTML=['すべて'].concat(sts).map(function(st){return'<button data-ds="'+esc(st)+'" class="'+(st===dseg?'on':'')+'">'+esc(st)+'</button>'}).join('');
-  var f=ds.filter(function(d){return dseg==='すべて'||(d.status||'（ステータスなし）')===dseg})
+  var sts=DSEG_ORDER.slice();ds.forEach(function(d){var k=d.status||'（ステータスなし）';if(sts.indexOf(k)<0)sts.push(k)});
+  var cnt=function(st){return ds.filter(function(d){return(d.status||'（ステータスなし）')===st}).length};
+  if(dseg!=='すべて'&&sts.indexOf(dseg)<0)dseg='ヨミ';
+  $('#deal-seg').innerHTML=sts.concat(['すべて']).map(function(st){return'<button data-ds="'+esc(st)+'" class="'+(st===dseg?'on':'')+'">'+esc(st)+' <small>'+(st==='すべて'?ds.length:cnt(st))+'</small></button>'}).join('');
+  var q=coreNorm(dq);
+  var f=ds.filter(function(d){return(dseg==='すべて'||(d.status||'（ステータスなし）')===dseg)&&(!q||coreNorm(d.name+' '+(d.customerId||'')+' '+(d.member||'')).indexOf(q)>=0)})
     .sort(function(a,b){return String(dealNext(a)||'9').localeCompare(String(dealNext(b)||'9'))});
-  $('#deals').innerHTML=f.length?f.map(dCard).join(''):empty('該当する案件はありません','');
+  var sum=f.reduce(function(a,d){return a+(d.amount||0)},0);
+  $('#deal-sum').innerHTML='<div><span>'+esc(dseg)+(q?'（検索中）':'')+'</span><b>'+f.length+'件</b><span>'+(sum?esc(yen(sum)):'金額未定')+'</span></div>';
+  $('#deals').innerHTML=f.length?f.map(dCard).join(''):empty(q?'見つかりません':'該当する案件はありません',q?'社名の一部で探してください':'');
 }
+function coreNorm(x){return String(x||'').normalize('NFKC').toLowerCase().replace(/株式会社|有限会社|\(株\)|（株）|\s/g,'')}
 function rLog(){
   var wk=(B.week||[]).slice(-7);
   var kpi=wk.some(function(w){return w.source==='kpi'});$('#week-src').textContent=kpi?'Zoomの架電数（KPIシートの日別実績）':'アプリで記録した件数';$('#week-h').textContent=kpi?'直近5営業日の架電数':'この1週間の架電数';
@@ -923,7 +929,7 @@ function openD(row){
   ].filter(function(x){return x[1]});
   $('#sheet').innerHTML=
     '<div class="chips">'+(d.status?'<span class="chip">'+esc(d.status)+'</span>':'')+'</div>'+
-    '<h3>'+esc(d.name)+'</h3>'+(d.customerId?'<div class="note">'+esc(d.customerId)+'</div>':'')+
+    '<h3>'+esc(d.name)+'</h3>'+(d.customerId?'<div class="note">'+esc(d.customerId)+'</div>':'')+dTel(d)+
     '<div class="lbl">商談の情報（毎週日曜に自動更新・表示のみ）</div>'+
     '<dl class="info">'+info.map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>'+
     '<div class="lbl">次回架電日</div><div class="qd">'+[['明日',1],['1週間後',7],['2週間後',14],['1か月後',30]].map(function(x){return'<button data-n="'+x[1]+'">'+x[0]+'</button>'}).join('')+
@@ -1587,7 +1593,7 @@ function rRank(){
 function fmt1(n){n=+n||0;return(Math.round(n*10)/10).toLocaleString('ja-JP',{maximumFractionDigits:1})}
 
 /* ---------- 画面切り替え ---------- */
-var curView='today',listLoaded=false;
+var curView='deals',listLoaded=false;
 function go(v){
   curView=v;
   $$('.view').forEach(function(x){x.hidden=x.id!=='v-'+v});
@@ -1604,8 +1610,9 @@ document.body.addEventListener('click',function(e){
   var t;
   if((t=e.target.closest('nav [data-v]'))){go(t.dataset.v);return}
   if((t=e.target.closest('[data-p]'))){openP(t.dataset.p);return}
-  if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
   if((t=e.target.closest('[data-copytel]'))){var bt=t;copyText(bt.dataset.copytel).then(function(){bt.textContent='コピーしました';bt.classList.add('ok');setTimeout(function(){bt.textContent='コピー';bt.classList.remove('ok')},1500)},function(){bt.textContent='コピーできませんでした'});return}
+  if(e.target.closest('.dtel a'))return;
+  if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
   if((t=e.target.closest('[data-u]'))){undo(t.dataset.u);return}
   if((t=e.target.closest('[data-a]'))){listState.area=t.dataset.a;rListControls();loadList(true);return}
   if((t=e.target.closest('[data-s]'))){listState.status=t.dataset.s;rListControls();loadList(true);return}
@@ -1659,6 +1666,8 @@ function openApo(){
   };
 }
 $('#apo-fab').onclick=openApo;
+(function(){var tm;$('#dq').addEventListener('input',function(e){clearTimeout(tm);tm=setTimeout(function(){dq=e.target.value;rDeals()},150)})})();
+document.body.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.matches&&e.target.matches('.cd[data-d]'))openD(e.target.dataset.d)});
 
 
 /* ---------- ごはんの絵（31種類。viewBox 0 0 100 100、線は濃い茶） ---------- */
@@ -1788,7 +1797,7 @@ function openAdd(){
     }).catch(function(e){busy=false;btn.disabled=false;btn.textContent='登録する';$('#aderr').textContent=errMsg(e)});
   };
 }
-$('#add-fab').onclick=openAdd;
+if($('#add-fab'))$('#add-fab').onclick=openAdd;
 
 /* ---------- コレクション（図鑑）。説明文はすべてオリジナル ---------- */
 var ZK_STAGE=[
@@ -2082,9 +2091,9 @@ function isMgr(){return!!(B&&B.role==='manager')}
 function applyRole(){
   var m=isMgr();
   $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank','deals'].indexOf(b.dataset.v)<0});
-  ['#apo-fab','#add-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=m});
+  ['#apo-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=m});
   $('#mgr-panel').hidden=!m;
-  if(m){if(['pet','rank','deals'].indexOf(curView)<0)curView='pet';rMgr()}
+  if(m){if(['pet','rank','deals'].indexOf(curView)<0)curView='deals';rMgr()}
 }
 function rMgr(){
   var g=B.mgr;if(!g)return;
