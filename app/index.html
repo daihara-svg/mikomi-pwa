@@ -485,6 +485,7 @@ body[data-view="rank"] #apo-fab{display:none}
 .sc .sl>b{min-width:7em}
 .sc .sl .ao{margin-left:auto;color:var(--sub)}.sc .sl .ao b{color:var(--ink);font-size:15px}
 .sc .sl.off{opacity:.55}
+#deal-sum .note{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -853,15 +854,14 @@ function sCard(g,i){
     chips+=ph.map(function(x){return'<span class="chip y">'+esc(x)+'</span>'}).join('')+rk.map(function(x){return'<span class="chip">'+esc(x)+'ヨミ</span>'}).join('');
     body=g.rows.map(function(r){return'<div class="sl"><b>'+esc(r.media||'媒体未定')+'</b><span>'+esc(r.month||'')+(r.sales!=null?'　'+esc(yen(r.sales)):'')+'</span></div>'}).join('');
     var nx=g.rows.map(function(r){return r.next}).filter(Boolean)[0];
-    body+='<div class="ft"><b>'+(g.sales?esc(yen(g.sales)):'金額未定')+'</b><span class="note">'+(g.ans?'回答日 '+esc(g.ans):'回答日 未定')+'</span></div>'+(nx?'<div class="mm">次：'+esc(nx)+'</div>':'');
+    body+='<div class="ft"><b>'+(g.sales?'合計 '+esc(yen(g.sales)):'金額未定')+'</b><span class="note">'+(g.ans?'回答日 '+esc(g.ans):'回答日 未定')+'</span></div>'+(nx?'<div class="mm">次：'+esc(nx)+'</div>':'');
   }else{
     var st=g.rows.map(function(r){return r.status}).filter(function(x,j,a){return x&&a.indexOf(x)===j});
-    chips+=st.map(function(x){return'<span class="chip '+(x==='掲載中'?'g':x==='掲載終了'?'':'y')+'">'+esc(x)+'</span>'}).join('');
-    body=g.rows.map(function(r){return'<div class="sl'+(r.status==='掲載終了'?' off':'')+'"><b>'+esc(r.media||'媒体')+'</b><span>'+esc(md2(r.start))+'〜'+esc(md2(r.end))+'</span><span class="ao">応募 <b>'+num(r.apply)+'</b>・内定 <b>'+num(r.offer)+'</b>・入社 <b>'+num(r.join)+'</b></span></div>'}).join('');
+    body=g.rows.map(function(r){return'<div class="sl'+(r.status==='掲載終了'?' off':'')+'"><b>'+esc(r.media||'媒体')+'</b>'+(r.status?'<span class="chip '+(r.status==='掲載中'?'g':r.status==='掲載終了'?'':'y')+'" style="min-height:0;padding:1px 8px">'+esc(r.status)+'</span>':'')+'<span>'+esc(md2(r.start))+'〜'+esc(md2(r.end))+'</span><span class="ao">応募 <b>'+num(r.apply)+'</b>・内定 <b>'+num(r.offer)+'</b>・入社 <b>'+num(r.join)+'</b></span></div>'}).join('');
   }
   return'<div class="cd sc" role="button" tabindex="0" data-si="'+i+'">'+chips+'</div><div class="nm">'+esc(g.name)+'</div>'+tel+body+'</div>';
 }
-function md2(x){var m=String(x||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[1]!==String(T0.getFullYear())?m[1].slice(2)+'/':'')+(+m[2])+'/'+(+m[3]):(x||'未定')}
+function md2(x){var m=String(x||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[1]!==String(T0.getFullYear())?m[1]+'/':'')+(+m[2])+'/'+(+m[3]):(x||'未定')}
 function openS(i){
   var g=lastItems[+i];if(!g||g.kind==='deal')return;
   var d=dealOf(g);
