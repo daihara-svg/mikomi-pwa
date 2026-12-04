@@ -114,7 +114,7 @@
   var API = {
     getBootstrap: function () {
       var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
-      return { ok: true, today: today, me: 'demo@example.com', todayCalls: todayCalls(), deals: D.filter(function (d) { return !d.noChance; }),
+      return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: D.filter(function (d) { return !d.noChance; }),
         todayLog: logs.filter(function (l) { return true; }).map(function (l) { return l; }), week: w, areas: areas, sfLoaded: true, total: P.length, goals: goals(0) };
     },
     searchProspects: function (o) {

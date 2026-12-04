@@ -422,6 +422,7 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .l-sit,.l-sit .facing{animation-play-state:paused!important}
 .l-sit .pet svg{transform:scaleY(.88);transform-origin:50% 100%}
 .l-hop .pet svg{animation:ljump .7s ease-in-out infinite}
+.streak{display:inline-block;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800}
 </style>
 </head>
 <body>
@@ -2057,7 +2058,8 @@ function start(r){
   (B.todayCalls||[]).forEach(function(p){if(names[p.name])doneKeys[p.key]=true});
   listState={area:'すべて',status:'未架電',q:'',items:[],total:0,loading:false,seq:listState.seq+1};listLoaded=false;$('#q').value='';
   var who=/^demo@/.test(r.me||'')?'みなさん':'みなさん';
-  $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+'<br>'+who+'、おつかれさまです'+
+  var sk=r.streak;
+  $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+(sk&&sk.days?'　<span class="streak">連続 '+esc(sk.days)+' 営業日ログイン'+(sk.best>sk.days?'（最長 '+esc(sk.best)+'）':'')+'</span>':'')+'<br>'+who+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
   gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();go(curView);});
 }
