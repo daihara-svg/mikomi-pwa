@@ -893,7 +893,7 @@ function sCard(g,i){
     body=g.rows.map(function(r){return'<div class="sl"><b>'+esc(r.media||'媒体未定')+'</b><span>'+esc(r.month||'')+(r.sales!=null?'　'+esc(yen(r.sales)):'')+'</span></div>'}).join('');
     var nx=g.rows.map(function(r){return r.next}).filter(Boolean)[0];
     var ay=ymdOf(g.ans),late=ay&&ay<TODAY;
-    body+='<div class="ft"><b>'+(g.sales?'合計 '+esc(yen(g.sales)):'金額未定')+'</b><span class="note">'+(g.ans?'回答日 '+esc(g.ans):'回答日 未定')+(late?' '+badge('回答日を過ぎています','red'):ay===TODAY?' '+badge('今日が回答日','y'):'')+'</span></div>'+(nx?'<div class="mm">次：'+esc(nx)+'</div>':'');
+    body+='<div class="ft"><b>'+(g.sales?'合計 '+esc(yen(g.sales)):'金額未定')+'</b><span class="note">'+(g.ans?'次のアクション '+esc(md(ymdOf(g.ans)||g.ans)):'次のアクション日 未定')+(late?' '+badge('期限を過ぎています','red'):ay===TODAY?' '+badge('今日','y'):'')+'</span></div>'+(nx?'<div class="mm">次：'+esc(nx)+'</div>':'');
   }else{
     var st=g.rows.map(function(r){return r.status}).filter(function(x,j,a){return x&&a.indexOf(x)===j});
     body=g.rows.map(function(r){return'<div class="sl'+(r.status==='掲載終了'?' off':'')+'"><b>'+esc(r.media||'媒体')+'</b>'+(r.status?'<span class="chip '+(r.status==='掲載中'?'g':r.status==='掲載終了'?'':'y')+'" style="min-height:0;padding:1px 8px">'+esc(r.status)+'</span>':'')+'<span>'+esc(md2(r.start))+'〜'+esc(md2(r.end))+'</span><span class="ao">応募 <b>'+num(r.apply)+'</b>・内定 <b>'+num(r.offer)+'</b>・入社 <b>'+num(r.join)+'</b></span>'+opsBadges(r)+'</div>'}).join('');
@@ -918,11 +918,13 @@ function autoTasks(){
     var id='cal:'+(c.id||c.start)+':thanks';
     out.push({id:id,auto:true,kind:furi?'振り返り後のお礼メール':'商談後のお礼メール',title:(furi?'振り返り後のお礼メール':'商談後のお礼メール'),co:coShort(c.title),due:nextBiz(day),src:dtj(c.start)+'の予定から',memo:c.memo?'Geminiメモの「次のステップ」も確認':'',cal:c,done:!!done[id]});
   });
-  ((B.yomi&&B.yomi.items)||[]).forEach(function(r){
+  var seenY={};
+  ((B.yomi&&B.yomi.items)||[]).slice().sort(function(a,b){return(b.next?1:0)-(a.next?1:0)}).forEach(function(r){
     if(r.owner&&me&&r.owner!==me)return;
-    if(!/見積/.test(r.next||''))return;
-    var id='yomi:'+r.tab+':'+r.row+':quote';
-    out.push({id:id,auto:true,kind:'見積送付',title:'見積送付',co:r.name,due:ymdOf(r.answer)||TODAY,src:'ヨミシートのネクストアクション「'+r.next+'」',memo:(r.media||'')+(r.sales!=null?' '+yen(r.sales):''),done:!!done[id]});
+    var due=ymdOf(r.answer);if(!r.next&&!due)return;
+    var k=(r.nkey||r.name)+'|'+due;if(seenY[k])return;seenY[k]=1; // 同じ会社・同じアクションは1つに
+    var q=/見積/.test(r.next||''),id='yomi:'+r.tab+':'+r.row+':next';
+    out.push({id:id,auto:true,kind:q?'見積送付':'ネクストアクション',title:r.next||'ネクストアクション（内容未記入）',co:r.name,due:due||TODAY,src:'ヨミシート（'+(r.phase||'')+(r.rank?'・'+r.rank+'ヨミ':'')+'）',memo:(r.media||'')+(r.sales!=null?' '+yen(r.sales):''),done:!!done[id]});
   });
   return out;
 }
@@ -1038,7 +1040,7 @@ function editRows(g){
     return'<div class="ed" data-j="'+j+'"><div class="lbl">'+esc(r.media||'媒体')+'　'+esc(r.month||'')+(r.sales!=null?'　'+esc(yen(r.sales)):'')+'</div>'+
       '<label>フェーズ<select data-f="phase">'+ph.map(function(x){return'<option'+(x===r.phase?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
       '<label>ヨミ確度<select data-f="rank">'+['','B','C','D'].map(function(x){return'<option value="'+x+'"'+(x===r.rank?' selected':'')+'>'+(x||'なし')+'</option>'}).join('')+'</select></label>'+
-      '<label>回答日<input type="date" data-f="answer" value="'+esc(ymdOf(r.answer))+'"></label>'+
+      '<label>ネクストアクション日（シートの「回答日」）<input type="date" data-f="answer" value="'+esc(ymdOf(r.answer))+'"></label>'+
       '<label>ネクストアクション<input type="text" data-f="next" value="'+esc(r.next||'')+'"></label></div>'}).join('');
   return g.rows.map(function(r,j){
     return'<div class="ed" data-j="'+j+'"><div class="lbl">'+esc(r.media||'媒体')+'　'+esc(r.status||'')+'　'+esc(md2(r.start))+'〜'+esc(md2(r.end))+'</div>'+
@@ -1086,7 +1088,7 @@ function md2(x){var m=String(x||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?
 function openS(i){
   var g=lastItems[+i];if(!g||g.kind==='deal')return;if(g.kind==='cal'){openCal(g.c);return}
   var d=dealOf(g);
-  var rows=g.kind==='yomi'?g.rows.map(function(r){return[['フェーズ',r.phase],['ヨミ確度',r.rank],['提案媒体',r.media],['計上月',r.month],['売上',r.sales!=null?yen(r.sales):''],['回答日',r.answer],['区分',r.kubun],['ネクストアクション',r.next],['備考',r.note]]})
+  var rows=g.kind==='yomi'?g.rows.map(function(r){return[['フェーズ',r.phase],['ヨミ確度',r.rank],['提案媒体',r.media],['計上月',r.month],['売上',r.sales!=null?yen(r.sales):''],['ネクストアクション日（シートの回答日）',r.answer],['区分',r.kubun],['ネクストアクション',r.next],['備考',r.note]]})
     :g.rows.map(function(r){return[['媒体',r.media],['掲載ステータス',r.status],['掲載期間',md2(r.start)+'〜'+md2(r.end)],['応募数',num(r.apply)],['内定',num(r.offer)],['入社',num(r.join)],['チケット残',r.ticket],['サポート担当',r.support],['次回振り返り',r.review],['備考',r.note]]});
   $('#sheet').innerHTML='<h3>'+esc(g.name)+'</h3>'+(g.member?'<div class="note">'+esc(g.member)+'</div>':'')+(d?dTel(d):'')+
     '<div class="lbl">'+(g.kind==='yomi'?'ヨミシートの内容（表示のみ）':'受注管理シートの内容（表示のみ）')+'</div>'+
