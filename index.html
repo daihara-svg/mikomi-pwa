@@ -520,6 +520,24 @@ body[data-view="rank"] #apo-fab{display:none}
 .pfx{position:absolute;z-index:7;pointer-events:none;transform:translateX(-50%);animation:pfxup 1.1s ease-out forwards}
 @keyframes pfxup{0%{opacity:0;transform:translate(-50%,6px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-46px) scale(.9)}}
 .pfx.star{animation-duration:.8s}
+.tour{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;width:min(560px,calc(100vw - 20px));background:#fff;color:#3d1730;border:3px solid var(--pink);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px 18px 12px}
+.tour h3{margin:2px 0 6px;font-size:19px}.tour p{margin:0 0 10px;font-size:14.5px;line-height:1.7}
+.tour .tn{font-size:12px;font-weight:800;color:var(--pink-d,#c2185b)}
+.tour .tb{display:flex;gap:8px;justify-content:flex-end}.tour .tb .btn{min-width:96px}
+.tour .tx{position:absolute;right:10px;top:6px;border:0;background:none;font-size:22px;color:#888;cursor:pointer}
+.tgrow{border:2px dashed var(--pink);border-radius:20px;padding:10px;margin-bottom:12px;background:var(--bg)}
+.tgt{text-align:center;font-weight:800;margin:2px 0 6px}
+.tgl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;align-items:end}
+.tgi{text-align:center;font-size:12px}.tgp svg{width:100%;height:auto}
+@media(max-width:600px){.tgl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fxbtn{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);z-index:30;border:0;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;background:#3d1730;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.2);cursor:pointer}
+.fxq{flex-wrap:wrap}
+.slackmock{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:70;width:min(460px,calc(100vw - 24px));background:#fff;color:#1d1c1d;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:12px 14px;font-size:15px;line-height:1.6;animation:smin .35s ease-out;border-left:5px solid #611f69}
+.slackmock .sm-h{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:14px}.slackmock .sm-i{width:26px;height:26px;border-radius:6px;background:#ff5c9a;color:#fff;display:grid;place-items:center;font-weight:800}
+.slackmock .sm-a{font-size:10px;background:#eee;border-radius:3px;padding:0 4px;color:#555}.slackmock .sm-t{margin-left:auto;font-size:12px;color:#616061}
+.slackmock .sm-b b{background:#fff3c4;color:#1264a3;border-radius:3px;padding:0 2px}
+.slackmock.out{opacity:0;transition:opacity .4s}
+@keyframes smin{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 </head>
 <body>
@@ -647,6 +665,7 @@ body[data-view="rank"] #apo-fab{display:none}
 </nav>
 </div>
 
+<div class="tour" id="tour" hidden></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"><span id="toast-t"></span><button id="toast-b" hidden></button></div>
 
@@ -2114,6 +2133,83 @@ function fieldSparkle(host,n){for(var i=0;i<n;i++){(function(k){setTimeout(funct
 function gameNormJs(x){return String(x||'').replace(/\s/g,'')}
 
 
+
+
+/* ---------- デモ用：演出をボタンで出す（デモのときだけ右下に「🎬 演出」） ---------- */
+var FX_FOODS={1:'うんこ',2:'おにぎり',3:'カレーライス',4:'ショートケーキ',5:'おすし（まぐろ）'};
+var FX_TN={1:'はずれ',2:'ふつうのごはん',3:'ちょっといいごはん',4:'ごちそう',5:'伝説のごちそう'};
+function fxBtns(list){return'<div class="qd fxq">'+list.map(function(x){return'<button data-fx="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'}
+function openFxPanel(){
+  $('#sheet').innerHTML='<h3>演出を見る（デモ用）</h3>'+
+    '<div class="lbl">ペット（ペット画面で流れます）</div>'+fxBtns([['feed','架電でごはん'],['evo1','たまご→ベビー'],['evo4','おとな→ヌシ'],['evo6','ヌシ→レジェンド'],['rare','超激レア出現'],['shakin','しゃきーん'],['sick','具合が悪い（ペース遅れ）'],['sleep','ねむい']])+
+    '<div class="lbl">アポのガチャ（ごはんを食べるシーンまで）</div>'+fxBtns([['g1','★1 はずれ'],['g2','★2'],['g3','★3'],['g4','★4'],['g5','★5 超激レア'],['gold','金のごはん']])+
+    '<div class="lbl">広場（ランキング画面で流れます）</div>'+fxBtns([['feat','広場でごはん'],['featg','広場で金のごはん'],['fsick','広場で具合が悪い']])+
+    '<div class="lbl">お祝い</div>'+fxBtns([['party','紙吹雪'],['ms','50コールのお祝い（Slack）'],['apo','アポ取得（Slack）'],['clear','目標クリア（Slack）']])+
+    '<div class="row"><button class="btn p" id="cl">閉じる</button></div>';
+  openOv();$('#cl').onclick=closeOv;
+  $$('#sheet [data-fx]').forEach(function(b){b.onclick=function(){closeOv();setTimeout(function(){playFx(b.dataset.fx)},250)}});
+}
+function playFx(k){
+  var p=petInfo()||{},st=Math.max(1,+p.stage||1);
+  var toPet=function(fn){if(curView!=='pet')go('pet');setTimeout(fn,500)};
+  if(k==='feed')return toPet(function(){queueFx({type:'feed',n:3,cause:'call'})});
+  if(/^evo/.test(k)){var to=+k.slice(3);return toPet(function(){queueFx({type:'evo',from:to-1,to:to})})}
+  if(k==='rare')return toPet(function(){queueFx({type:'rare',text:'超激レア！'})});
+  if(k==='shakin')return toPet(function(){queueFx({type:'shakin'})});
+  if(k==='sick'||k==='sleep')return toPet(function(){
+    var pi=petInfo();if(!pi)return;var keep={sick:pi.sick,mood:pi.mood};
+    if(k==='sick')pi.sick=true;else pi.mood='ねむい';
+    rPet();setTimeout(function(){pi.sick=keep.sick;pi.mood=keep.mood;rPet()},6000);
+  });
+  if(/^g\d$/.test(k)||k==='gold'){var t=k==='gold'?3:+k.slice(1);return showGacha({tier:t,tierName:FX_TN[t],food:k==='gold'?'おにぎり':FX_FOODS[t],gold:k==='gold'})}
+  if(k==='feat'||k==='featg'){go('rank');setTimeout(function(){var r=B.goals&&B.goals.ranking;if(!r)return;var ms=(r.members||[]).filter(function(m){return!m.isMe});var m=ms[Math.floor(Math.random()*ms.length)]||{name:''};
+    r.eats=[{id:'fx'+Date.now(),name:m.name,food:k==='featg'?'おにぎり':'カレーライス',tier:k==='featg'?5:3,gold:k==='featg',at:Date.now()}];fieldEats()},900);return}
+  if(k==='fsick'){go('rank');setTimeout(function(){var r=B.goals&&B.goals.ranking;if(!r)return;(r.members||[]).forEach(function(m,i){if(i%2===0)m.pace={behind:true}});rRank();setTimeout(function(){(r.members||[]).forEach(function(m){m.pace=null});rRank()},6000)},500);return}
+  if(k==='party'){party();sparkleScreen(40);return}
+  var msg={ms:'<b>@channel</b> 🎉 デモ花子さんが本日100コールを超えました！！',apo:'<b>@channel</b> 🎊 デモ太郎さんがアポ取得！！おめでとうございます！',clear:'🎉 デモ三郎さんが今日の架電目標（107件）をクリアしました！<br>16:03時点　✅ 架電 115/107　⬜ アポ 0/1'}[k];
+  if(msg){var el=document.createElement('div');el.className='slackmock';el.innerHTML='<div class="sm-h"><span class="sm-i">G</span><b>Mikomi Pet</b><span class="sm-a">アプリ</span><span class="sm-t">#相原部-ラスト筋肉ブースト</span></div><div class="sm-b">'+msg+'</div>';
+    document.body.appendChild(el);setTimeout(function(){el.classList.add('out')},4200);setTimeout(function(){el.remove()},4700);if(k!=='clear')party()}
+}
+/* ---------- 発表用ツアー（デモで ?tour のときだけ） ---------- */
+var TOUR=[
+  {v:'deals',seg:'やること',t:'見込み管理アプリ「Gぱっち」',d:'商談の管理と、架電のやる気づくりを1つにしたアプリです。スマホでもPCでも、ホーム画面から開けます。ここから、できることを順に紹介します。'},
+  {v:'deals',seg:'やること',t:'① やること',d:'商談・振り返りが終わると「お礼メール」が自動で入ります。ヨミシートのネクストアクションも期限つきで並び、見積送付なども手で足せます。チェックで完了です。'},
+  {v:'deals',seg:'ヨミ',t:'② ヨミ（ヨミシートと同期）',d:'全体ヨミシートから自分の案件だけを表示します。確度別・計上月別の合計が出て、期限を過ぎたものは赤で示します。カードを開くと、フェーズや確度をそのままシートに書き込めます。'},
+  {v:'deals',seg:'運用中',t:'③ 運用中（受注管理と同期）',d:'媒体ごとの掲載期間と、応募・内定・入社を一目で見られます。終了が近い媒体や、応募0件の媒体には印が付きます。'},
+  {v:'deals',seg:'予定',t:'④ 予定・過去商談',d:'Googleカレンダーの社外の予定を、ヨミ・運用中の情報とつなげて表示します。過去の商談では、Geminiのメモを要約せずに本文のまま読めます。'},
+  {v:'pet',t:'⑤ 架電で育つペット',d:'Zoomの架電数をごはんにして、ペットが育ちます。月の前半・後半で育ち直し、コスチュームも半月ごとに変わります。ペットはタップ・なでなで・スワイプでさわれます。',grow:true},
+  {v:'rank',t:'⑥ 広場とランキング',d:'部のみんなのペットが広場を歩きます。大きさが、その期間の架電数です。ランキングは期間の累計と今日の2つで、架電とアポを切り替えられます。',eat:true},
+  {v:'rank',t:'⑦ アポを取ったらガチャ',d:'アポ報告シートに載ると、5段階のガチャでごはんが当たり、広場で食べるシーンが流れます。★5と金のごはんは超激レアです。',gacha:true},
+  {v:'rank',t:'⑧ Slackで部のみんなに',d:'ボットが部のチャンネルに自動で投稿します。\n・50コールごとのお祝い（@channel）\n・アポ取得のお知らせ（@channel）\n・目標クリアと、18時の集計'},
+  {v:'deals',seg:'ヨミ',t:'ご清聴ありがとうございました',d:'デモは自由にさわれます。右上の × でツアーを閉じます。'}
+];
+var tourI=0;
+function tourOn(){return /[?&]tour\b/.test(location.search)&&!!window.MIKOMI_DEMO_API}
+function tourShow(i){
+  tourI=Math.max(0,Math.min(TOUR.length-1,i));var s=TOUR[tourI];
+  document.querySelectorAll('.gacha,.eatsc,.tgrow').forEach(function(e){e.remove()});closeOv&&closeOv();
+  if(s.seg){dseg=s.seg}
+  go(s.v);if(s.v==='deals')rDeals();
+  var el=$('#tour');
+  el.innerHTML='<button class="tx" id="tour-x" aria-label="ツアーを閉じる">×</button><div class="tn">'+(tourI+1)+' / '+TOUR.length+'</div><h3>'+esc(s.t)+'</h3><p>'+esc(s.d).replace(/\n/g,'<br>')+'</p>'+
+    '<div class="tb"><button class="btn s" id="tour-p"'+(tourI?'':' disabled')+'>もどる</button><button class="btn p" id="tour-n">'+(tourI<TOUR.length-1?'つぎへ':'おわり')+'</button></div>';
+  el.hidden=false;
+  $('#tour-p').onclick=function(){tourShow(tourI-1)};
+  $('#tour-n').onclick=function(){if(tourI<TOUR.length-1)tourShow(tourI+1);else el.hidden=true};
+  $('#tour-x').onclick=function(){el.hidden=true};
+  if(s.grow)setTimeout(tourGrow,500);
+  if(s.eat)setTimeout(function(){var r=B.goals&&B.goals.ranking;if(r){r.eats=[{id:'tour'+Date.now(),name:'デモ五子',food:'ショートケーキ',tier:4,gold:false,at:Date.now()}];fieldEats()}},1200);
+  if(s.gacha)setTimeout(function(){showGacha({tier:5,tierName:'伝説のごちそう',food:'おにぎり',gold:true})},700);
+}
+/* 成長の一覧（たまご〜レジェンド）。ペット画面の上に出す */
+function tourGrow(){
+  if(curView!=='pet')return;
+  var p=petInfo()||{},el=document.createElement('div');el.className='tgrow';
+  el.innerHTML='<div class="tgt">たまごから レジェンドまで 7段階</div><div class="tgl">'+ZK_STAGE.map(function(z,i){
+    return'<div class="tgi"><div class="tgp">'+(i===0?eggSvg(p):petSvg(i,'ごきげん',p))+'</div><b>'+esc(z[0])+'</b></div>'}).join('')+'</div>'+
+    '<div class="tgt" style="font-size:12px;font-weight:600">架電100件×営業日、または月の半分でアポ8件で レジェンド</div>';
+  var host=$('#v-pet .panel')||$('#v-pet');host.insertBefore(el,host.firstChild);
+}
 /* ---------- ペットにさわる：つつく（タップ）・なでなで（こする）・くるっと回す（すばやくスワイプ） ---------- */
 var touchSt=null;
 function petEls(t){var pe=t.closest('#pet-stage .pet,#pets-stage .pet');if(!pe)return null;return{pe:pe,w:pe.closest('.walker'),svg:pe.querySelector('svg')}}
@@ -2651,7 +2747,7 @@ function start(r){
   var sk=r.streak;
   $('#today-label').innerHTML=esc(T0.getFullYear()+'年'+md(TODAY))+(sk&&sk.days?'　<span class="streak">連続 '+esc(sk.days)+' 営業日ログイン'+(sk.best>sk.days?'（最長 '+esc(sk.best)+'）':'')+'</span>':'')+'<br>'+(r.kana?esc(r.kana)+'さん':who)+'、おつかれさまです'+
     (r.sfLoaded===false?'<br><span style="font-size:13px">SF照合タブがまだないため、SFの情報は表示されません</span>':'');
-  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();applyRole();go(curView);setTimeout(claimGachaNow,2500);});
+  gaugeDone(function(){$('#boot').hidden=true;$('#app').hidden=false;render();applyRole();go(curView);if(tourOn()){setTimeout(function(){tourShow(0)},300)}else setTimeout(claimGachaNow,2500);if(window.MIKOMI_DEMO_API){var fb=document.createElement('button');fb.className='fxbtn';fb.textContent='🎬 演出';fb.onclick=openFxPanel;document.body.appendChild(fb)}});
 }
 /* 読み込みの充電ゲージ：届くまでは95%に向かってだんだん増え、届いたら100%にしてから画面を出す */
 var gT=null,gP=0;

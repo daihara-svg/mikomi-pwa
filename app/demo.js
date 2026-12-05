@@ -101,7 +101,8 @@
     var reached = []; for (var m = 50; m <= calls; m += 50) reached.push(m);
     var newClears = items.filter(function (it) { if (!it.cleared || flagged[it.type]) return false; flagged[it.type] = 1; return true; });
     var newMs = reached.filter(function (m) { if (flagged['m' + m]) return false; flagged['m' + m] = 1; return true; });
-    var others = [['デモ太郎', '3課', 88, 1, 260], ['デモ花子', '3課', 64, 0, 180], ['デモ次郎', '3課', 0, 0, 95], ['デモ三郎', '4課', 71, 0, 140]];
+    var others = [['デモ太郎', '3課', 88, 1, 260], ['デモ花子', '3課', 64, 0, 180], ['デモ次郎', '3課', 0, 0, 95], ['デモ三郎', '4課', 71, 0, 140], ['デモ四郎', '4課', 35, 0, 60], ['デモ五子', '3課', 102, 2, 400]];
+    var FORCE = { 'デモ次郎': 0, 'デモ四郎': 1, 'デモ三郎': 2, 'デモ太郎': 3, 'デモ花子': 4, 'あなた': 5, 'デモ五子': 6 }; // 発表用：広場にたまご〜レジェンドの7段階をそろえる
     var dd = +today.slice(8, 10), first = dd <= 15, mon = +today.slice(5, 7);
     var period = { start: today.slice(0, 8) + (first ? '01' : '16'), end: today.slice(0, 8) + (first ? '15' : '30'), half: first ? '前半' : '後半',
       label: mon + '/' + (first ? 1 : 16) + '〜' + mon + '/' + (first ? 15 : 30), bizDays: 11, elapsedBizDays: 3, perDay: 100, max: 1100 };
@@ -112,7 +113,7 @@
     mem.forEach(function (m, i) {
       var k = m.calls + ':' + m.apo; if (k !== pv) { rk = i + 1; pv = k; } m.rank = rk;
       m.cum = m._t + m.calls; m.pace = { availH: 3, expected: 60, calls: m.calls, behind: m.calls < 60, perHour: 20 }; m.apoCum = ({ 'デモ太郎': 3, 'デモ花子': 5, 'デモ次郎': 0, 'デモ三郎': 1 })[m.name] || c.apo; delete m._t;
-      var ss = Math.min(6, Math.floor(m.cum * 6 / 1100)), nx = ss < 6 ? Math.ceil(1100 * (ss + 1) / 6) : null;
+      var ss = FORCE[m.name] != null ? FORCE[m.name] : Math.min(6, Math.floor(m.cum * 6 / 1100)), nx = ss < 6 ? Math.ceil(1100 * (ss + 1) / 6) : null;
       var brs = [['wing', 'つばさ', '1日150件以上の日がある（爆発力）'], ['arm', 'うで', '毎日80件以上をキープ（コツコツ）'], ['head', 'でかがお', '直近の日が平均を上回っている（伸び盛り）'], ['basic', 'まるまる', 'まんべんなく育っている']];
       var br = brs[3];
       m.pet = { shiny: m.name === 'デモ花子', branch: br[0], branchName: br[1], branchWhy: br[2], stage: ss, stageName: STAGES[ss][0], level: Math.floor(m.cum / 10) + 1, total: m.cum, max: 1100, toNext: nx ? nx - m.cum : 0, nextName: ss < 6 ? STAGES[ss + 1][0] : null, progress: 0.5, ate: 0 };
