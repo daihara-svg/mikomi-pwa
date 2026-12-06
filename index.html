@@ -472,7 +472,7 @@ main{margin-top:14px!important}
 #v-rank .rk .num span{font-size:11px}
 @media(min-width:800px){
   .rk2{grid-template-columns:1fr 1fr}
-  .rk2 #pr-body,.rk2 #rk-body{max-height:max(240px,calc(100vh - 34vh - 275px));overflow:auto}
+  .rk2 #pr-body,.rk2 #rk-body{max-height:max(240px,calc(100vh - 42vh - 275px));overflow:auto}
 }
 body[data-view="rank"] #apo-fab{display:none}
 .rk2 .ph{display:block!important}
@@ -538,6 +538,22 @@ body[data-view="rank"] #apo-fab{display:none}
 .slackmock .sm-b b{background:#fff3c4;color:#1264a3;border-radius:3px;padding:0 2px}
 .slackmock.out{opacity:0;transition:opacity .4s}
 @keyframes smin{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+.pets .walker.wd{animation:none!important;left:0!important;top:0!important}
+.pets .walker.wd .facing{animation:none!important;transition:transform .2s}
+.pets .walker.wd .nm2{top:2px}
+.pets .walker.walking .pet svg{animation:wbob .42s ease-in-out infinite alternate}
+@keyframes wbob{from{transform:translateY(0)}to{transform:translateY(-4%)}}
+.pets .walker.wsit .pet svg{transform:scale(1.08,.84) translateY(9%);transition:transform .35s}
+.pets .walker.wsleep .pet svg{transform:scale(1.06,.9) translateY(5%) rotate(-6deg);transition:transform .5s}
+.wzz,.wemo{position:absolute;left:14px;z-index:6;font-weight:900;color:#5a6ad6;font-size:16px;pointer-events:none;animation:wzz 2s ease-in-out infinite}
+.wemo{color:#ff4f8f;font-size:20px;animation:wemo 2.6s ease-out forwards}
+@keyframes wzz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-22px)}}
+@keyframes wemo{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+.pets .walker.wd .nm2{visibility:hidden}
+.pets .ftag{position:absolute;left:0;top:0;z-index:900;pointer-events:none}
+.pets .ftag b{position:absolute;left:0;top:3px;transform:translateX(-50%);font-size:12px;font-weight:800;white-space:nowrap;background:rgba(255,255,255,.92);color:#3d1730;border-radius:999px;padding:1px 8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pets .ftag.me b{background:var(--pink);color:var(--on,#fff)}
+.pets .ftag.feed b{background:#ffc443;color:#3d1730}
 </style>
 </head>
 <body>
@@ -1534,6 +1550,25 @@ function blobSvg(st,mood,o){
     brow='<path d="M64 98l22 8M136 98l-22 8" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/>';
     eyes='<ellipse cx="78" cy="114" rx="7" ry="7.5" fill="'+ink+'"/><ellipse cx="122" cy="114" rx="7" ry="7.5" fill="'+ink+'"/><circle cx="80.5" cy="111" r="2.4" fill="#fff"/><circle cx="124.5" cy="111" r="2.4" fill="#fff"/>';
     mouth='<g class="mouth"><path d="M84 130q16 12 32 0" fill="none" stroke="#7a2b36" stroke-width="4.5" stroke-linecap="round"/></g>';
+  }else if(mood==='びっくり'){
+    eyes='<circle cx="78" cy="112" r="9" fill="#fff" stroke="'+ink+'" stroke-width="4"/><circle cx="122" cy="112" r="9" fill="#fff" stroke="'+ink+'" stroke-width="4"/><circle cx="78" cy="112" r="3.5" fill="'+ink+'"/><circle cx="122" cy="112" r="3.5" fill="'+ink+'"/>';
+    mouth='<g class="mouth"><ellipse cx="100" cy="136" rx="8" ry="10" fill="#7a2b36"/></g>';
+  }else if(mood==='ウインク'){
+    eyes='<path d="M70 113q8-9 16 0" fill="none" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/><ellipse cx="122" cy="112" rx="7" ry="8.5" fill="'+ink+'"/><circle cx="124.5" cy="108.5" r="2.6" fill="#fff"/>';
+    mouth='<g class="mouth"><path d="M84 128q16 16 32 0z" fill="#7a2b36"/><path d="M98 136q8 6 12 -2" fill="#ff8fa8"/></g>';
+  }else if(mood==='てれ'){
+    eyes='<path d="M70 114q8-7 16 0M114 114q8-7 16 0" fill="none" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/><path d="M58 126l6-6M64 128l6-6M130 126l6-6M136 128l6-6" stroke="#ff6f91" stroke-width="3" stroke-linecap="round"/>';
+    mouth='<g class="mouth"><path d="M92 132q8 7 16 0" fill="none" stroke="#7a2b36" stroke-width="4" stroke-linecap="round"/></g>';
+  }else if(mood==='うっとり'){
+    var hrt=function(x){return'<path transform="translate('+(x-9)+' 103) scale(.75)" d="M12 21s-8-5.2-10.3-9.6C-.3 7.6 2.2 2 7 2c2.3 0 4 1.3 5 3 1-1.7 2.7-3 5-3 4.8 0 7.3 5.6 5.3 9.4C20 15.8 12 21 12 21z" fill="#ff4f8f"/>'};
+    eyes=hrt(78)+hrt(122);
+    mouth='<g class="mouth"><path d="M82 128q18 20 36 0z" fill="#7a2b36"/><path d="M90 137q10 6 20 0q-10-5-20 0z" fill="#ff8fa8"/></g>';
+  }else if(mood==='ドヤ'){
+    eyes='<path d="M68 112h18M114 112h18" stroke="'+ink+'" stroke-width="5" stroke-linecap="round"/><path d="M68 100l18 5M132 100l-18 5" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
+    mouth='<g class="mouth"><path d="M84 130q20 10 34 -6" fill="none" stroke="#7a2b36" stroke-width="5" stroke-linecap="round"/></g>';
+  }else if(mood==='むっ'){
+    eyes='<ellipse cx="78" cy="115" rx="6" ry="6.5" fill="'+ink+'"/><ellipse cx="122" cy="115" rx="6" ry="6.5" fill="'+ink+'"/><path d="M66 100l20 7M134 100l-20 7" stroke="'+ink+'" stroke-width="4.5" stroke-linecap="round"/>';
+    mouth='<g class="mouth"><path d="M88 136h24" stroke="#7a2b36" stroke-width="5" stroke-linecap="round"/></g>';
   }else if(mood==='読書'){
     eyes='<path d="M70 116q8 6 16 0M114 116q8 6 16 0" fill="none" stroke="'+ink+'" stroke-width="4.5" stroke-linecap="round"/>';
     mouth='<g class="mouth"><path d="M92 134q8 6 16 0" fill="none" stroke="#7a2b36" stroke-width="4" stroke-linecap="round"/></g>';
@@ -1944,21 +1979,85 @@ function rRank(){
   if(!src.length){$('#pets-body').innerHTML='';return}
   var n=src.length,cols=n>3?Math.ceil(n/2):n,rows=n>3?2:1;
   var field=src.slice().sort(function(x,y){return String(x.name).localeCompare(String(y.name),'ja')});
-  $('#pets-body').innerHTML='<div class="pets" id="pets-stage" style="height:'+PETS_H()+'px">'+seasonFx(seasonNow())+field.map(function(m,i){
+  FIELD=field;
+  var H=PETS_H(),W0=$('#pets-body').clientWidth||600;
+  $('#pets-body').innerHTML='<div class="pets" id="pets-stage" style="height:'+H+'px">'+seasonFx(seasonNow())+field.map(function(m,i){
     var st=m.pet?Math.max(0,Math.min(6,+m.pet.stage||0)):0;
-    var size=Math.round(Math.min(Math.min(innerWidth,1000)*0.85,PET_SIZE[st]*0.66)); // 原っぱは画面いっぱいまで
-    var FH=PETS_H(),top=rows>1?(i<cols?Math.round(FH*.52):Math.round(FH*.9)):Math.round(FH*.7);
-    var dur=(11+((i*7)%6)).toFixed(1),delay=(-(i*2.3)).toFixed(1);
-    return'<div class="walker'+(st===0?' still':'')+(m.pace&&m.pace.behind&&st>0?' sickw':'')+'" style="top:'+top+'px;--r:0px;animation-duration:'+dur+'s;animation-delay:'+delay+'s" data-sz="'+size+'" data-c="'+(i%cols)+'" data-n="'+cols+'">'+
-      '<div class="facing" style="animation-duration:'+dur+'s;animation-delay:'+delay+'s"><div class="pet" style="width:'+size+'px;bottom:auto;top:0;transform:translate(-50%,-100%)">'+(st>0?petSvg(st,m.pace&&m.pace.behind?'はらぺこ':'ごきげん',m.pet):eggSvg(m.pet))+'</div></div>'+
-      '<span class="nm2'+(m.isMe?' me':'')+'">'+esc(m.name)+'</span></div>'}).join('')+'</div>';
+    var ws=wanderSeed(m.name,i,field.length,W0,H);
+    var size=fieldSize(st,ws.lane,H);ws.x=Math.max(size/2+6,Math.min(W0-size/2-6,ws.x));
+    var mood=m.pace&&m.pace.behind&&st>0?'はらぺこ':'ごきげん';
+    return'<div class="walker wd'+(st===0?' still':'')+(m.pace&&m.pace.behind&&st>0?' sickw':'')+'" data-i="'+i+'" data-st="'+st+'" data-sz="'+size+'" data-mood="'+mood+'" style="transform:translate('+ws.x+'px,'+ws.y+'px);z-index:'+(100+Math.round(ws.y))+'">'+
+      '<div class="facing"><div class="pet" style="width:'+size+'px;bottom:auto;top:0;transform:translate(-50%,-100%)">'+(st>0?petSvg(st,mood,m.pet):eggSvg(m.pet))+'</div></div>'+
+      '<span class="nm2'+(m.isMe?' me':'')+'">'+esc(m.name)+'</span></div>'+
+      '<span class="ftag'+(m.isMe?' me':'')+'" data-ti="'+i+'" style="transform:translate('+ws.x+'px,'+ws.y+'px)"><b>'+esc(m.name)+'</b></span>'}).join('')+'</div>';
   setTimeout(fieldEats,600);
-  var stg=$('#pets-stage'),W=stg.clientWidth;
-  $$('#pets-stage .walker').forEach(function(w){var sz=+w.dataset.sz,nc=+w.dataset.n,cw=W/nc;
-    w.style.left=((+w.dataset.c+.5)*cw)+'px';
-    w.style.setProperty('--r',Math.max(0,Math.min((cw-sz)/2-6,(cw-96)/2))+'px')});
+  wanderStart();
 }
-function PETS_H(){return innerWidth>=800?Math.max(220,Math.min(300,innerHeight*.34)):260}
+/* 5列の奥行き。奥ほど小さく、顔が上で切れない大きさにする */
+var FIELD=[],WPOS={},wanderGen=0;
+function laneY(l,H){return Math.round(H*(.36+l*.125))} // 手前の列でも名札が下で切れない // l=0（奥）〜4（手前）
+function fieldSize(st,l,H){var base=Math.min(Math.min(innerWidth,1000)*(innerWidth<600?.42:.5),PET_SIZE[st]*.62)*(.86+l*.035);return Math.round(Math.max(40,Math.min(base,laneY(l,H)-16)))}
+function strHashJ(x){var h=0;x=String(x);for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return Math.abs(h)}
+function wanderSeed(name,i,n,W,H){
+  var k=name,o=WPOS[k];if(o&&o.H===H)return o;
+  var l=[1,3,0,4,2][i%5],x=Math.round(W*(.1+.8*((i+.5)/Math.max(1,n))));
+  o={x:x,y:laneY(l,H),lane:l,H:H};WPOS[k]=o;return o;
+}
+var EMOTES=['びっくり','ウインク','てれ','うっとり','ドヤ','むっ'];
+var EMO_ICON={'びっくり':'！','ウインク':'★','てれ':'♡','うっとり':'♡','ドヤ':'✦','むっ':'💢'};
+function wanderStart(){
+  var gen=++wanderGen,stg=$('#pets-stage');if(!stg)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  $$('#pets-stage .walker.wd').forEach(function(w,j){if(w.classList.contains('still'))return;setTimeout(function(){wanderStep(w,gen)},400+j*350+Math.random()*1200)});
+}
+function wanderStep(w,gen){
+  if(gen!==wanderGen||!w.isConnected||curView!=='rank')return;
+  var next=function(ms){setTimeout(function(){wanderStep(w,gen)},ms)};
+  if(w.classList.contains('feeding')||w.classList.contains('held')){next(1500);return}
+  var stg=$('#pets-stage'),W=stg.clientWidth,H=stg.clientHeight,m=FIELD[+w.dataset.i]||{},o=WPOS[m.name]||{x:W/2,y:laneY(2,H),lane:2};
+  var r=Math.random(),pe=w.querySelector('.pet'),fc=w.querySelector('.facing');
+  if(r<.5){ // 斜めにも歩く：となりの列までの範囲で、行き先をばらばらに
+    var best=null,bestSc=-1,st0=+w.dataset.st;
+    for(var tr=0;tr<10;tr++){
+      var cl=Math.max(0,Math.min(4,o.lane+[-1,0,0,1][Math.floor(Math.random()*4)])),csz=fieldSize(st0,cl,H);
+      var cx=Math.max(csz/2+6,Math.min(W-csz/2-6,tr%2?Math.random()*W:o.x+(Math.random()-.5)*W*.5)),cy=laneY(cl,H);
+      var sc=fieldClear(w,cx,cy,csz);if(!best||sc>bestSc){bestSc=sc;best=[cl,cx,cy]}
+    }
+    var nl=best[0],nx=best[1],ny=best[2];
+    var dist=Math.hypot(nx-o.x,ny-o.y),sp=35+Math.random()*45,ms=Math.max(600,dist/sp*1000);
+    fc.style.transform='scaleX('+(nx<o.x?-1:1)+')';
+    w.classList.add('walking');
+    w.style.transition='transform '+ms+'ms linear';w.style.transform='translate('+nx+'px,'+ny+'px)';
+    var tg=document.querySelector('#pets-stage .ftag[data-ti="'+w.dataset.i+'"]');if(tg){tg.style.transition='transform '+ms+'ms linear';tg.style.transform='translate('+nx+'px,'+ny+'px)'}w.style.zIndex=100+Math.round(Math.max(o.y,ny));
+    // 列が変わると大きさも少し変わる（奥行き）
+    var st=+w.dataset.st,sz=fieldSize(st,nl,H);if(pe){pe.style.transition='width '+ms+'ms linear';pe.style.width=sz+'px'}w.dataset.sz=sz;
+    o.x=nx;o.y=ny;o.lane=nl;
+    setTimeout(function(){w.classList.remove('walking');w.style.zIndex=100+Math.round(ny)},ms);
+    next(ms+200+Math.random()*1500);return;
+  }
+  if(r<.68){next(1500+Math.random()*3500);return} // 立ち止まる
+  if(r<.8){ // 座り込む
+    w.classList.add('wsit');setTimeout(function(){w.classList.remove('wsit')},4000+Math.random()*3000);next(7500);return;
+  }
+  if(r<.9){ // 寝る（目を閉じて、zz）
+    wFace(w,'ねむい');w.classList.add('wsleep');var z=document.createElement('span');z.className='wzz';z.textContent='z z';z.style.top=(-(+w.dataset.sz||80)*.95)+'px';w.appendChild(z);
+    var t=6000+Math.random()*5000;setTimeout(function(){w.classList.remove('wsleep');z.remove();wFace(w,w.dataset.mood)},t);next(t+500);return;
+  }
+  // 表情を変える（びっくり・ウインク・てれ・うっとり・ドヤ・むっ）
+  var e=EMOTES[Math.floor(Math.random()*EMOTES.length)];wFace(w,e);
+  var ic=document.createElement('span');ic.className='wemo';ic.textContent=EMO_ICON[e];ic.style.top=(-(+w.dataset.sz||80)*1.02)+'px';ic.style.left=((+w.dataset.sz||80)*.3)+'px';w.appendChild(ic);
+  setTimeout(function(){ic.remove();wFace(w,w.dataset.mood)},2600);next(3000);
+}
+/* ほかのペットとの近さ（大きいほど空いている）。顔の高さの帯が重なると減点 */
+function fieldClear(self,x,y,sz){
+  var min=1e9;
+  $$('#pets-stage .walker.wd').forEach(function(o){if(o===self)return;var m=FIELD[+o.dataset.i]||{},p=WPOS[m.name];if(!p)return;
+    var osz=+o.dataset.sz||80,dx=Math.abs(p.x-x)-(sz+osz)*.42,dy=Math.abs(p.y-y)-(Math.min(sz,osz))*.55;
+    min=Math.min(min,Math.max(dx,dy))});
+  return min;
+}
+function wFace(w,mood){var st=+w.dataset.st,m=FIELD[+w.dataset.i];if(!st||!m)return;var pe=w.querySelector('.pet');if(pe)pe.innerHTML=petSvg(st,mood,m.pet)}
+function PETS_H(){return innerWidth>=800?Math.max(280,Math.min(380,innerHeight*.42)):320}
 function fmt1(n){n=+n||0;return(Math.round(n*10)/10).toLocaleString('ja-JP',{maximumFractionDigits:1})}
 
 /* ---------- 画面切り替え ---------- */
@@ -2109,6 +2208,7 @@ function runFieldEat(){
   fieldEatBusy=true;
   var pe=w.querySelector('.pet'),sz=+w.dataset.sz||100,bad=x.tier===1;
   w.classList.add('feeding'); // 食べている間は止まって前に出る（ほかのペットに隠れない）
+  var ftg=document.querySelector('#pets-stage .ftag[data-ti="'+w.dataset.i+'"]');if(ftg)ftg.classList.add('feed');
   var cap=document.createElement('div');cap.className='fecap'+(x.tier>=5||x.gold?' ur':'');
   cap.innerHTML=(x.tier>=5||x.gold?'<b>超激レア！</b> ':'')+esc(x.name)+'さんのペットが<br>'+esc((x.gold?'金の':'')+x.food)+'を食べた！';
   stg.appendChild(cap);
@@ -2124,7 +2224,7 @@ function runFieldEat(){
       if(++n<3){setTimeout(chew,520);return}
       setTimeout(function(){
         f.remove();if(pe){pe.classList.remove('chomp');pe.classList.add(bad?'feyuck':'fehappy')}
-        setTimeout(function(){if(pe)pe.classList.remove('feyuck','fehappy');cap.classList.add('out');setTimeout(function(){cap.remove();w.classList.remove('feeding');fieldEatBusy=false;runFieldEat()},400)},1600);
+        setTimeout(function(){if(pe)pe.classList.remove('feyuck','fehappy');cap.classList.add('out');setTimeout(function(){cap.remove();w.classList.remove('feeding');if(ftg)ftg.classList.remove('feed');fieldEatBusy=false;runFieldEat()},400)},1600);
       },400);
     })();
   };
@@ -2524,7 +2624,7 @@ var LIFE_STUDY=['トーク台本を　よんでる','業界ニュースを　チ
 var BOOK_SVG='<svg viewBox="0 0 40 28" width="26" height="18"><path d="M20 6q-8-6-18-4v22q10-2 18 4q8-6 18-4V2q-10-2-18 4z" fill="#fff" stroke="#3d1730" stroke-width="2"/><path d="M20 6v22" stroke="#3d1730" stroke-width="2"/></svg>';
 function lifeHost(){
   if(document.hidden)return null;
-  if(curView==='rank')return $('#pets-stage');
+  if(curView==='rank')return null; // 広場は wanderStep が動かす
   if(curView==='pet'&&!petBusy)return $('#pet-stage');
   return null;
 }
