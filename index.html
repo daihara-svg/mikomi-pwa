@@ -646,7 +646,6 @@ body[data-view="rank"] #apo-fab{display:none}
 
   <section id="v-pet" class="view" hidden>
     <div class="panel" id="mgr-panel" hidden></div>
-    <div class="tip tipcard" id="pet-tip"></div>
     <div class="panel">
       <div class="petstage" id="pet-stage">
         <div class="petbg" id="pet-bg"></div>
@@ -2248,7 +2247,7 @@ function go(v){
   $$('nav button').forEach(function(a){a.classList.toggle('on',a.dataset.v===v)});
   scrollTo(0,0);
   if(v!=='pet')stopIdle();
-  if(v==='pet'){rPet();setTimeout(runFx,400);tipMount($('#pet-tip'))}
+  if(v==='pet'){rPet();setTimeout(runFx,400)}
   if(v==='rank')rRank();
   if(v==='mt')mtOpen();else if(typeof mtMicStop==='function')mtMicStop();
   petPoll(v==='pet'||v==='rank');
@@ -2952,7 +2951,7 @@ function mtRenderMain(){
     return;
   }
   var i=MTS.step,q=p.qs[i],a=MTS.ans[i]||{qid:q.id,text:'',input:'text'};
-  var dots='<div class="mtdots">'+p.qs.map(function(_,k){return'<i class="'+(k<i||(k===i&&MTS.phase==='review')?'on':'')+'"></i>'}).join('')+'</div>';
+  var dots='<div class="mtdots">'+p.qs.map(function(_,k){return'<i class="'+(k<=i?'on':'')+'"></i>'}).join('')+'</div>';
   var head='<div class="ph"><h2>'+esc(p.title)+'</h2><span class="note">'+(i+1)+' / '+p.qs.length+'</span></div>'+dots;
   var box='<div class="mtq"><span class="chip">'+esc(q.kind)+'</span>'+(q.teach?'<div class="mtteach" style="margin-top:8px">'+esc(q.teach)+'</div>':'')+'<div class="mtqq">'+esc(q.q)+'</div></div>';
   if(MTS.phase==='ask'){
@@ -2974,9 +2973,9 @@ function mtRenderMain(){
   }
   // 答えたあと：模範回答・解説。定点は前回の自分と並べる
   var prev=MT.prevFixed&&MT.prevFixed[q.id],last=i===p.qs.length-1;
-  var mine='<div class="mtbox"><b>今回のあなた（'+esc(md(MT.today))+'）</b>'+esc(a.text)+'</div>';
+  var mine='<div class="mtbox"><b>今回のあなた '+esc(md(MT.today))+'</b>'+esc(a.text)+'</div>';
   el.innerHTML=head+box+
-    (prev?'<div class="mtcmp"><div class="mtbox"><b>前回のあなた（'+esc(md(prev.date))+'）</b>'+esc(prev.text)+'</div>'+mine+'</div>':mine)+
+    (prev?'<div class="mtcmp"><div class="mtbox"><b>前回のあなた '+esc(md(prev.date))+'</b>'+esc(prev.text)+'</div>'+mine+'</div>':mine)+
     (q.model?'<div class="mtbox md"><b>模範回答</b>'+esc(q.model)+'</div>':'')+
     (q.note?'<div class="mtbox"><b>解説</b>'+esc(q.note)+'</div>':'')+
     '<div class="err" id="mt-err"></div><div class="row"><button class="btn s" id="mt-edit">書き直す</button><button class="btn p" id="mt-next">'+(last?'送信して完了':'次へ')+'</button></div>';
@@ -3019,7 +3018,7 @@ function mtGrowthHtml(fx){
     var L=fx[k],cur=L[L.length-1],old=L.length>1?L[L.length-2]:null;
     return'<div class="mtq"><div class="mtqq" style="font-size:15px">'+esc(MT_FQ[k]||k)+'</div>'+
       (old?'<div class="mtcmp"><div class="mtbox"><b>'+esc(md(old.date))+'</b>'+esc(old.text)+'</div><div class="mtbox"><b>'+esc(md(cur.date))+'</b>'+esc(cur.text)+'</div></div>':
-        '<div class="mtbox"><b>'+esc(md(cur.date))+'</b>'+esc(cur.text)+'</div><div class="note" style="margin-top:6px">30日後にもう一度聞いて、今日の答えと並べます。</div>')+
+        '<div class="mtbox"><b>'+esc(md(cur.date))+'</b>'+esc(cur.text)+'</div><div class="note" style="margin-top:6px">30日後にもう一度聞いて、この答えと並べます。</div>')+
       (old&&cur.ai?'<div class="mtbox ai"><b>AIが見た変化</b>'+esc(cur.ai)+'</div>':'')+
       (L.length>2?'<div class="note" style="margin-top:6px">これまで'+L.length+'回答えています</div>':'')+'</div>';
   }).join('');
