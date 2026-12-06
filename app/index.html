@@ -1103,7 +1103,7 @@ var TIPS=[
 ];
 var tipI=Math.floor(Math.random()*TIPS.length),tipT=null;
 function tipHtml(){var t=TIPS[tipI%TIPS.length];return'<div class="tipk">📰 新人向け 人材業界の豆知識</div><b>'+esc(t[0])+'</b><p>'+esc(t[1])+'</p>'}
-function tipMount(el){if(!el)return;el.innerHTML=tipHtml();clearInterval(tipT);tipT=setInterval(function(){if(!el.isConnected){clearInterval(tipT);return}tipI++;el.classList.add('tipout');setTimeout(function(){el.innerHTML=tipHtml();el.classList.remove('tipout')},300)},7000)}
+function tipMount(el){if(!el)return;el.innerHTML=tipHtml();clearInterval(tipT);tipT=setInterval(function(){if(!el.isConnected){clearInterval(tipT);return}tipI++;el.classList.add('tipout');setTimeout(function(){el.innerHTML=tipHtml();el.classList.remove('tipout')},300)},28000)}
 /* ヨミは四半期で動く：今月〜四半期末（1Q=4〜6月、2Q=7〜9月、3Q=10〜12月、4Q=1〜3月）の計上月だけ出す。計上月が空の行は出す */
 function qMonths(){var m=T0.getMonth()+1,end=Math.ceil(m/3)*3,out=[];for(var i=m;i<=end;i++)out.push(i);return out}
 function yomiInQ(r){var mm=String(r.month||'').match(/(\d{1,2})\s*月/);if(!mm)return true;return qMonths().indexOf(+mm[1])>=0}
