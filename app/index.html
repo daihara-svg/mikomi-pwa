@@ -560,10 +560,13 @@ body[data-view="rank"] #apo-fab{display:none}
 .mkgen span:nth-child(2){animation-delay:.15s}.mkgen span:nth-child(3){animation-delay:.3s}
 @keyframes mkg{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-8px);opacity:1}}
 #mk{flex-wrap:wrap}
+.tip{max-width:440px;margin:16px auto 0;text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px;transition:opacity .3s}
+.tip.tipout{opacity:0}.tip .tipk{font-size:11px;font-weight:800;color:var(--pink-d,#c2185b);margin-bottom:2px}.tip b{font-size:15px}.tip p{margin:2px 0 0;font-size:13px;line-height:1.6;color:var(--ink)}
+.tipcard{max-width:none;margin:0 0 12px}
 </style>
 </head>
 <body>
-<div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">商談とペットを準備しています</span></div>
+<div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><div class="tip" id="boot-tip"></div></div>
 
 <div id="app" hidden>
 <button type="button" class="thbtn" id="th-btn" aria-label="アプリの色を変える" title="アプリの色を変える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg></button>
@@ -622,6 +625,7 @@ body[data-view="rank"] #apo-fab{display:none}
 
   <section id="v-pet" class="view" hidden>
     <div class="panel" id="mgr-panel" hidden></div>
+    <div class="tip tipcard" id="pet-tip"></div>
     <div class="panel">
       <div class="petstage" id="pet-stage">
         <div class="petbg" id="pet-bg"></div>
@@ -1044,6 +1048,33 @@ function typeInto(el,text,anim){
   var i=0,step=Math.max(3,Math.round(text.length/60));el.value='';
   (function tick(){if(!el.isConnected)return;i=Math.min(text.length,i+step);el.value=text.slice(0,i);el.scrollTop=el.scrollHeight;if(i<text.length)setTimeout(tick,16);else el.scrollTop=0})();
 }
+
+/* ---------- 新人向け：人材業界の豆知識（読み込み中とペット画面にニュース風に出す）。数字の入る時事ネタは入れない ---------- */
+var TIPS=[
+  ['有効求人倍率','求職者1人に対して求人が何件あるかを表す数字。1を超えると「人より仕事が多い」状態です。厚生労働省が毎月発表しています。'],
+  ['求人広告と人材紹介','求人広告は掲載すること自体に費用がかかります。人材紹介は、紹介した人の入社が決まったときに費用がかかる成果報酬型です。'],
+  ['ダイレクトリクルーティング','企業が候補者のデータベースを見て、自分からスカウトを送る採用方法です。待つのではなく「攻める」採用と呼ばれます。'],
+  ['ペルソナ','採用したい人を、年齢・経験・転職したい理由まで具体的な1人として描いたもの。原稿も媒体選びも、ここが出発点です。'],
+  ['歩留まり','応募→書類通過→面接→内定→入社の各段階で、次に進んだ人の割合。どこで落ちているかを見ると、打つ手が分かります。'],
+  ['応募単価','かけた費用÷応募数。媒体や原稿の効果を比べるときによく使います。安さだけでなく、採用につながったかもあわせて見ます。'],
+  ['第二新卒','一般に、学校を卒業して数年以内に転職を考える若手のこと。社会人の基本は身についていて、伸びしろに期待されます。'],
+  ['リファラル採用','社員が知人や友人を紹介して採用する方法。会社をよく知る人からの紹介なので、入社後のミスマッチが起きにくいと言われます。'],
+  ['アルムナイ採用','一度退職した人を、もう一度採用すること。社内の事情を知っているので、戻ってすぐに活躍しやすいのが特徴です。'],
+  ['通年採用','時期を決めずに、一年を通して採用を続けること。新卒でも取り入れる企業が増えています。'],
+  ['採用広報','SNSやnoteで、会社の日常や働く人を発信する活動。応募の前に「どんな会社か」を知ってもらうためのものです。'],
+  ['ATS（応募者管理システム）','応募者の情報や選考の進み具合を、まとめて管理する仕組み。複数の媒体の応募を1か所で見られます。'],
+  ['労働条件の明示ルール','2024年4月から、求人を出すときに「仕事内容や就業場所が今後どこまで変わりうるか」も示すことになりました。原稿を作るときの基本です。'],
+  ['逆質問','面接の最後に、候補者から質問する時間。質問の中身から、どれだけ会社を調べてきたか、志望度の高さが伝わります。'],
+  ['内定辞退を防ぐ','内定から入社までの間も、こまめに連絡をとることが大切です。社員との面談の場をつくる企業もあります。'],
+  ['スカウト文のコツ','「なぜあなたに送ったのか」を最初に書くと読まれやすくなります。一斉送信に見えない一文が決め手です。'],
+  ['架電のコツ','受付では、用件を短く一言で伝えます。担当者の名前が聞けたら、必ずメモに残しておくと次の架電が楽になります。'],
+  ['求人検索エンジン','いろいろなサイトの求人をまとめて検索できるサービス。Indeedが代表例で、求職者が最初に使う入り口のひとつです。'],
+  ['採用ピッチ資料','会社の魅力や働き方を、候補者向けにまとめたスライド。面接の前に読んでもらうと、話が深まりやすくなります。'],
+  ['振り返りMTG','掲載中の応募状況を顧客と一緒に見直す打ち合わせ。数字を見せて、原稿や条件の改善を提案する場です。']
+];
+var tipI=Math.floor(Math.random()*TIPS.length),tipT=null;
+function tipHtml(){var t=TIPS[tipI%TIPS.length];return'<div class="tipk">📰 新人向け 人材業界の豆知識</div><b>'+esc(t[0])+'</b><p>'+esc(t[1])+'</p>'}
+function tipMount(el){if(!el)return;el.innerHTML=tipHtml();clearInterval(tipT);tipT=setInterval(function(){if(!el.isConnected){clearInterval(tipT);return}tipI++;el.classList.add('tipout');setTimeout(function(){el.innerHTML=tipHtml();el.classList.remove('tipout')},300)},7000)}
 /* ---------- やること ---------- */
 var TASK_KINDS=['商談後のお礼メール','振り返り後のお礼メール','見積送付','資料送付','発注書送付','掲載開始の連絡','掲載終了の連絡','日程調整','その他'];
 function nextBiz(ymd){var d=new Date(ymd+'T00:00:00');do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -2162,7 +2193,7 @@ function go(v){
   $$('nav button').forEach(function(a){a.classList.toggle('on',a.dataset.v===v)});
   scrollTo(0,0);
   if(v!=='pet')stopIdle();
-  if(v==='pet'){rPet();setTimeout(runFx,400)}
+  if(v==='pet'){rPet();setTimeout(runFx,400);tipMount($('#pet-tip'))}
   if(v==='rank')rRank();
   petPoll(v==='pet'||v==='rank');
   if(v==='list'&&!listLoaded){listLoaded=true;rListControls();loadList(true)}
@@ -2916,7 +2947,7 @@ function showState(title,msg,retry){
 }
 function reload(){
   $('#ov').classList.remove('show');busy=false;
-  $('#boot').hidden=false;$('#boot').innerHTML='<div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">商談とペットを準備しています</span>';gaugeStart();
+  $('#boot').hidden=false;$('#boot').innerHTML='<div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><div class="tip" id="boot-tip"></div>';gaugeStart();tipMount($('#boot-tip'));
   $('#app').hidden=true;
   call('getBootstrap').then(start).catch(function(e){
     var m=errMsg(e);
@@ -2947,7 +2978,7 @@ function start(r){
 /* 読み込みの充電ゲージ：届くまでは95%に向かってだんだん増え、届いたら100%にしてから画面を出す */
 var gT=null,gP=0;
 function gaugeSet(v){gP=v;var b=$('#gbar'),t=$('#gpct');if(b)b.style.width=v.toFixed(1)+'%';if(t)t.textContent=Math.floor(v)+'%'}
-function gaugeStart(){clearInterval(gT);gaugeSet(0);gT=setInterval(function(){gaugeSet(gP+(95-gP)*0.06)},100)}
+function gaugeStart(){tipMount($('#boot-tip'));clearInterval(gT);gaugeSet(0);gT=setInterval(function(){gaugeSet(gP+(95-gP)*0.06)},100)}
 function gaugeDone(cb){clearInterval(gT);gaugeSet(100);setTimeout(cb,350)}
 gaugeStart();
 reload();
