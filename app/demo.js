@@ -54,9 +54,9 @@
   function demoCal() {
     var t = new Date(), at = function (dd, h) { var x = new Date(t.getFullYear(), t.getMonth(), t.getDate() + dd, h, 0); return x.toISOString(); };
     var it = [
-      { owner: 'demo@example.com', member: 'あなた', title: '【商談】' + D[1].name + '様 Indeed運用のご提案', start: at(2, 14), domains: ['example.co.jp'], memo: null },
+      { owner: 'demo@example.com', member: 'あなた', title: '【商談】' + D[1].name + '様 Indeed運用のご提案', start: at(2, 14), domains: ['example.co.jp'], people: [{ email: 'suzuki@example.co.jp', name: '鈴木 次郎', ext: true }], memo: null },
       { owner: 'demo@example.com', member: 'あなた', title: D[4].name + '様 掘り起こし面談', start: at(5, 10), domains: ['example.jp'], memo: null },
-      { id: 'ev3', owner: 'demo@example.com', member: 'あなた', title: '【振り返り】' + D[0].name + '様', start: at(-3, 15), domains: ['example.com'], memo: { id: 'demo-memo-000000000000', title: 'Gemini によるメモ', url: 'https://docs.google.com/' } }
+      { id: 'ev3', owner: 'demo@example.com', member: 'あなた', title: '【振り返り】' + D[0].name + '様', start: at(-3, 15), domains: ['example.com'], people: [{ email: 'tanaka@example.com', name: '田中 一郎', ext: true }, { email: 'yamada@example.com', name: '山田 花子', ext: true }, { email: 'boss@graham.example', name: '上長', ext: false }], memo: { id: 'demo-memo-000000000000', title: 'Gemini によるメモ', url: 'https://docs.google.com/' } }
     ];
     it.forEach(function (c) { c.nkey = demoNk(c.title); });
     return { items: it, errors: [] };
@@ -150,7 +150,7 @@
         Object.keys(W).forEach(function (k) { pts += sum[k] * W[k]; });
         var st = Math.min(6, Math.floor(pts * 6 / 220));
         g0.pet = Object.assign({}, g0.pet, { name: 'マネージャーのペット', stage: st, stageName: STAGES[st][0], total: pts, max: 220, toNext: Math.max(0, Math.ceil(220 * (st + 1) / 6) - pts), nextName: st < 6 ? STAGES[st + 1][0] : null, progress: 0.4, mood: 'ごきげん' });
-        return { ok: true, role: 'manager', today: today, me: 'demo@example.com', streak: { days: 3, best: 3, today: true },
+        return { ok: true, role: 'manager', today: today, me: 'demo@example.com', myName: 'デモ 太郎', streak: { days: 3, best: 3, today: true },
           mgr: { name: 'デモ', period: { label: '12/1〜12/15' }, points: pts, max: 220, weight: W, labels: { mail: 'メール', apo: 'アポ', review: '振り返り', meeting: '商談', accompany: '同行商談' },
             sum: sum, today: { mail: 12, apo: 1, review: 0, meeting: 2, accompany: 1 }, mailReady: true, kpiError: null,
             reminders: [{ member: 'デモ太郎', name: '株式会社さくら商事', status: '受注掘り起こし', due: addDays(-1), lastTouch: addDays(-35), latest: '10/30 メール：お礼と次回の提案時期を確認', why: '予定日を過ぎています' },
@@ -158,7 +158,7 @@
           goals: g0, todayCalls: [], deals: demoMark(D.map(function (d, i) { return Object.assign({}, d, { owner: 'demo' + (i % 2) + '@example.com', member: i % 2 ? 'デモ花子' : 'デモ太郎' }); })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(), tasks: DEMO_TASKS, todayLog: [], week: [], areas: [], sfLoaded: true, total: 0 };
       }
       var w = []; for (var i = 6; i >= 0; i--) w.push({ date: addDays(-i), count: i ? 30 + ((i * 13) % 40) : counts().calls });
-      return { ok: true, today: today, me: 'demo@example.com', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: demoMark(D.filter(function (d) { return !d.noChance; })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(), tasks: DEMO_TASKS,
+      return { ok: true, today: today, me: 'demo@example.com', myName: 'デモ 太郎', streak: { days: 7, best: 12, today: true }, todayCalls: todayCalls(), deals: demoMark(D.filter(function (d) { return !d.noChance; })), yomi: DEMO_YOMI, ops: DEMO_OPS, cal: demoCal(), tasks: DEMO_TASKS,
         todayLog: logs.filter(function (l) { return true; }).map(function (l) { return l; }), week: w, areas: areas, sfLoaded: true, total: P.length, goals: goals(0) };
     },
     searchProspects: function (o) {

@@ -554,6 +554,12 @@ body[data-view="rank"] #apo-fab{display:none}
 .pets .ftag b{position:absolute;left:0;top:3px;transform:translateX(-50%);font-size:12px;font-weight:800;white-space:nowrap;background:rgba(255,255,255,.92);color:#3d1730;border-radius:999px;padding:1px 8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pets .ftag.me b{background:var(--pink);color:var(--on,#fff)}
 .pets .ftag.feed b{background:#ffc443;color:#3d1730}
+.tkbtn{display:flex;gap:8px;align-items:center;margin-top:8px}.btn.sm{min-height:36px;padding:6px 14px;font-size:13px}
+#m-bo{font:inherit;font-size:14px;line-height:1.7;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical}
+.mkgen{display:flex;gap:8px;justify-content:center;padding:28px 0 8px}.mkgen span{width:12px;height:12px;border-radius:50%;background:var(--pink);animation:mkg .9s ease-in-out infinite}
+.mkgen span:nth-child(2){animation-delay:.15s}.mkgen span:nth-child(3){animation-delay:.3s}
+@keyframes mkg{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-8px);opacity:1}}
+#mk{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -957,8 +963,89 @@ function sCard(g,i){
 }
 
 
+
+/* ---------- メールを作る（お礼・見積・発注書・後追い）。文面は一覧を出した時点で先に組み立て、Geminiメモも先に読んでおく ---------- */
+var MEMO_CACHE={},MAIL_KINDS=[['thanks','商談のお礼'],['furi','振り返りMTGのお礼'],['quote','見積送付'],['po','発注書送付'],['follow','後追い'],['start','掲載開始の連絡'],['end','掲載終了の連絡']];
+function mailKindOf(t){var k=t.kind||'';return/掲載開始/.test(k)?'start':/掲載終了/.test(k)?'end':/振り返り/.test(k)?'furi':/お礼/.test(k)?'thanks':/見積/.test(k)?'quote':/発注/.test(k)?'po':'follow'}
+function mailNk(x){return String(x||'').normalize('NFKC').replace(/株式会社|有限会社|合同会社|\(株\)|（株）|様|御中|【[^】]*】|\s/g,'').toLowerCase()}
+/* この会社の、いちばん新しい社外の予定（出席者のアドレスを使う） */
+function mailMeeting(t){
+  if(t.cal)return t.cal;
+  var k=mailNk(t.co);if(!k)return null;
+  var cs=((B.cal&&B.cal.items)||[]).filter(function(c){return(c.nkey||'').indexOf(k)>=0||mailNk(c.title).indexOf(k)>=0});
+  cs.sort(function(a,b){return String(b.start).localeCompare(a.start)});
+  var past=cs.filter(function(c){return new Date(c.start).getTime()<Date.now()});
+  return past[0]||cs[0]||null;
+}
+function mailPrefetch(list){(list||[]).forEach(function(t){var c=mailMeeting(t);if(c&&c.memo&&!MEMO_CACHE[c.memo.id]){MEMO_CACHE[c.memo.id]='loading';call('getMemo',{id:c.memo.id}).then(function(r){MEMO_CACHE[c.memo.id]=r&&r.ok!==false?r:{ok:false}}).catch(function(){MEMO_CACHE[c.memo.id]={ok:false}})}})}
+function memoNext(c){
+  var r=c&&c.memo&&MEMO_CACHE[c.memo.id];if(!r||!r.sections)return'';
+  var sec=r.sections.filter(function(x){return/次のステップ|next steps/i.test(x.head)})[0];
+  return sec?sec.text.split(/\n/).map(function(l){l=l.trim();return l?(/^[・\-*•]/.test(l)?'・'+l.replace(/^[・\-*•]\s*/,''):'・'+l):''}).filter(Boolean).join('\n'):'';
+}
+function mailDraft(t,kind){
+  var c=mailMeeting(t),ppl=(c&&c.people)||[],ext=ppl.filter(function(x){return x.ext}),int=ppl.filter(function(x){return!x.ext});
+  var co=(t.co||(c&&coShort(c.title))||'【会社名】').replace(/様$|御中$/,''),who=ext.length&&ext[0].name?ext[0].name.replace(/\s+/g,'')+'様':'ご担当者様';
+  var me=B.myName||'【氏名】',day=c?(function(d){return(d.getMonth()+1)+'月'+d.getDate()+'日'})(new Date(c.start)):'';
+  var yr=((B.yomi&&B.yomi.items)||[]).filter(function(r){return mailNk(r.name)===mailNk(co)});
+  var op=((B.ops&&B.ops.items)||[]).filter(function(r){return mailNk(r.name)===mailNk(co)&&r.status!=='掲載終了'});
+  var dl=(B.deals||[]).filter(function(x){return mailNk(x.name)===mailNk(co)})[0];
+  var media=yr.map(function(r){return r.media}).concat(op.map(function(r){return r.media})).filter(function(x,i,a){return x&&a.indexOf(x)===i}).join('・')||(dl&&dl.product&&dl.product!=='提案なし'?dl.product:'')||'【媒体名】';
+  var next=memoNext(c),head=co+'\n'+who+'\n\nいつもお世話になっております。\nグラハム株式会社の'+me+'です。\n\n',sign='\n\n――――――――――\nグラハム株式会社\n'+me+'\n'+(B.me||'');
+  var subj,body;
+  if(kind==='thanks'){subj=(day?day+'の':'')+'お打ち合わせのお礼';
+    body='先日はお忙しいところ、お時間をいただきありがとうございました。\n\n当日お話しした内容と、今後の進め方を以下にまとめました。\n'+(next||'・【確認した内容】\n・【次にお送りするもの・日程】')+'\n\nご不明な点がございましたら、お気軽にご連絡ください。\n引き続きどうぞよろしくお願いいたします。'}
+  else if(kind==='furi'){subj=(day?day+'の':'')+'振り返りのお礼';
+    var stat=op.map(function(r){return'・'+r.media+'：応募'+(r.apply==null?'－':r.apply)+'件／内定'+(r.offer==null?'－':r.offer)+'件／入社'+(r.join==null?'－':r.join)+'件'}).join('\n');
+    body='先日は振り返りのお時間をいただきありがとうございました。\n\n'+(stat?'現在の状況は以下のとおりです。\n'+stat+'\n\n':'')+'今後の進め方は以下のとおりです。\n'+(next||'・【改善する点】\n・【次回の振り返り日程】')+'\n\n引き続きどうぞよろしくお願いいたします。'}
+  else if(kind==='quote'){subj='お見積書の送付（'+media+'）';
+    var amt=yr.map(function(r){return'・'+(r.media||'')+'：'+(r.sales!=null?yen(r.sales):'【金額】')+(r.month?'（'+r.month+'開始想定）':'')}).join('\n');
+    body='先日はありがとうございました。\nご相談いただいた'+media+'のお見積書をお送りいたします。\n添付のファイルをご確認ください。\n\n'+(amt||'・【内容】：【金額】')+'\n\n内容の調整や、ご不明な点がございましたら、お気軽にお申し付けください。\nどうぞよろしくお願いいたします。'}
+  else if(kind==='po'){subj='発注書の送付（'+media+'）';
+    body='このたびはお申し込みをいただき、ありがとうございます。\n'+media+'の発注書をお送りいたします。\n\n内容をご確認のうえ、ご署名・ご捺印をいただき、ご返送をお願いいたします。\n掲載開始までの流れは、あらためてご案内いたします。\n\nどうぞよろしくお願いいたします。'}
+  else if(kind==='start'||kind==='end'){
+    var rows=t.op?[t.op]:op.length?op:((B.ops&&B.ops.items)||[]).filter(function(r){return mailNk(r.name)===mailNk(co)});
+    var r0=rows[0]||{},md0=r0.media||media,per=r0.start||r0.end?md2(r0.start)+'〜'+md2(r0.end):'【掲載期間】';
+    if(kind==='start'){subj=md0+' 掲載開始のご連絡';
+      body=md0+'の求人を、'+(r0.start?md2(r0.start):'【開始日】')+'より掲載開始いたしましたので、ご連絡いたします。\n\n・掲載期間：'+per+'\n\n応募の状況は、定期的にご報告いたします。\n原稿の修正や、応募があった際の対応でご不明な点がございましたら、お気軽にお申し付けください。\nどうぞよろしくお願いいたします。'}
+    else{subj=md0+' 掲載終了のご連絡';
+      body=md0+'の掲載が、'+(r0.end?md2(r0.end):'【終了日】')+'をもって終了となりますので、ご連絡いたします。\n\n・掲載期間：'+per+'\n・応募'+(r0.apply==null?'【件数】':r0.apply)+'件／内定'+(r0.offer==null?'【件数】':r0.offer)+'件／入社'+(r0.join==null?'【件数】':r0.join)+'件（'+md(TODAY)+'時点）\n\n今後の採用について、掲載の継続やほかの方法も含めて、あらためてご相談させていただけますと幸いです。\nご都合のよい日程をお知らせいただけましたら、お打ち合わせの場を設けます。\nどうぞよろしくお願いいたします。'}
+  }
+  else{subj='先日のご提案について（'+media+'）';
+    body='先日お送りした'+media+'のご提案について、その後のご検討状況をお聞かせいただけますと幸いです。\n'+(t.title&&t.title!==t.kind?'\n'+t.title+'の件で、ご都合のよい日程をいただけましたら、あらためてご説明いたします。\n':'\n')+'\n追加で必要な資料やご不明な点がございましたら、お気軽にお申し付けください。\nどうぞよろしくお願いいたします。'}
+  return{to:ext.map(function(x){return x.email}).join(', '),cc:int.map(function(x){return x.email}).join(', '),subj:subj,body:head+body+sign,src:c?dtj(c.start)+'の予定「'+c.title+'」の出席者':'',memo:!!next};
+}
+function openMail(t){
+  var kind=mailKindOf(t),d;
+  var paint=function(anim){
+    d=mailDraft(t,kind);
+    $('#sheet').innerHTML='<h3>メールを作る</h3><div class="note">'+esc(t.co||'')+'</div>'+
+      '<div class="qd" id="mk">'+MAIL_KINDS.map(function(k){return'<button data-mk="'+k[0]+'" class="'+(k[0]===kind?'on':'')+'">'+k[1]+'</button>'}).join('')+'</div>'+
+      '<div class="ed"><label>宛先（To）<input type="text" id="m-to" value="'+esc(d.to)+'" placeholder="相手のアドレス"></label>'+
+      '<label>CC<input type="text" id="m-cc" value="'+esc(d.cc)+'" placeholder="社内の同席者など"></label>'+
+      '<label>件名<input type="text" id="m-su" value="'+esc(d.subj)+'"></label>'+
+      '<label>本文<textarea id="m-bo" rows="14"></textarea></label></div>'+
+      '<p class="note">'+(d.src?'宛先は '+esc(d.src)+' から入れています。':'宛先は、この会社の社外予定が見つからなかったので空欄です。')+(d.memo?' 「次のステップ」は Gemini メモから引用しています。':'')+' 【】の所は書き換えてください。</p>'+
+      '<div class="row"><button class="btn s" id="m-cp">本文をコピー</button><button class="btn p" id="m-gm">Gmailで下書きを開く</button></div>';
+    $$('#mk [data-mk]').forEach(function(b){b.onclick=function(){kind=b.dataset.mk;paint()}});
+    $('#m-cp').onclick=function(){copyText($('#m-bo').value).then(function(){toast('本文をコピーしました',{})})};
+    $('#m-gm').onclick=function(){
+      var u='https://mail.google.com/mail/?authuser='+encodeURIComponent(B.me||'')+'&view=cm&fs=1&to='+encodeURIComponent($('#m-to').value)+'&cc='+encodeURIComponent($('#m-cc').value)+'&su='+encodeURIComponent($('#m-su').value)+'&body='+encodeURIComponent($('#m-bo').value);
+      window.open(u,'_blank','noopener');
+    };
+    $('#m-bo').value=d.body;
+    copyText(d.body).then(function(){toast('本文をコピーしました',{})},function(){});
+  };
+  openOv();paint();
+}
+/* 見た目：本文が書かれていくように出す（中身はすでにできている） */
+function typeInto(el,text,anim){
+  if(!el)return;if(!anim||matchMedia('(prefers-reduced-motion: reduce)').matches){el.value=text;return}
+  var i=0,step=Math.max(3,Math.round(text.length/60));el.value='';
+  (function tick(){if(!el.isConnected)return;i=Math.min(text.length,i+step);el.value=text.slice(0,i);el.scrollTop=el.scrollHeight;if(i<text.length)setTimeout(tick,16);else el.scrollTop=0})();
+}
 /* ---------- やること ---------- */
-var TASK_KINDS=['商談後のお礼メール','振り返り後のお礼メール','見積送付','資料送付','発注書送付','日程調整','その他'];
+var TASK_KINDS=['商談後のお礼メール','振り返り後のお礼メール','見積送付','資料送付','発注書送付','掲載開始の連絡','掲載終了の連絡','日程調整','その他'];
 function nextBiz(ymd){var d=new Date(ymd+'T00:00:00');do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function ymdLocal(iso){var d=new Date(iso);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function coShort(title){return String(title||'').replace(/【[^】]*】/g,'').replace(/(様|御中).*$/,'$1').trim()||title}
@@ -981,6 +1068,11 @@ function autoTasks(){
     var q=/見積/.test(r.next||''),id='yomi:'+r.tab+':'+r.row+':next';
     out.push({id:id,auto:true,kind:q?'見積送付':'ネクストアクション',title:r.next||'ネクストアクション（内容未記入）',co:r.name,due:due||TODAY,src:'ヨミシート（'+(r.phase||'')+(r.rank?'・'+r.rank+'ヨミ':'')+'）',memo:(r.media||'')+(r.sales!=null?' '+yen(r.sales):''),done:!!done[id]});
   });
+  ((B.ops&&B.ops.items)||[]).forEach(function(r){
+    if(r.owner&&me&&r.owner!==me)return;
+    if(/^\d{4}-/.test(r.start)&&r.status!=='掲載終了'){var ds=daysBetween(TODAY,r.start);if(ds>=-1&&ds<=3){var id='ops:'+r.tab+':'+r.row+':start';out.push({id:id,auto:true,kind:'掲載開始の連絡',title:r.media+'の掲載開始',co:r.name,due:r.start<TODAY?TODAY:r.start,src:'受注管理シート（'+md2(r.start)+'〜'+md2(r.end)+'）',memo:'',op:r,done:!!done[id]})}}
+    if(/^\d{4}-/.test(r.end)&&r.status==='掲載中'){var de=daysBetween(TODAY,r.end);if(de>=0&&de<=7){var id2='ops:'+r.tab+':'+r.row+':end';out.push({id:id2,auto:true,kind:'掲載終了の連絡',title:r.media+'の掲載終了（'+md2(r.end)+'）',co:r.name,due:addB(Math.max(0,de-3))>r.end?TODAY:addB(Math.max(0,de-3)),src:'受注管理シート（応募'+(r.apply==null?'－':r.apply)+'・内定'+(r.offer==null?'－':r.offer)+'・入社'+(r.join==null?'－':r.join)+'）',memo:'',op:r,done:!!done[id2]})}}
+  });
   return out;
 }
 function taskList(){
@@ -995,10 +1087,11 @@ function rTasks(f){
         '<div class="chips"><span class="chip '+(t.auto?'':'y')+'">'+esc(t.kind||'やること')+'</span>'+(t.due?'<span class="chip '+(late?'red':tod?'y':'')+'">'+(late?'期限切れ ':'')+esc(md(t.due))+'</span>':'')+'</div>'+
         '<div class="nm">'+esc(t.co||t.title)+'</div>'+(t.co&&t.title&&t.title!==t.kind?'<div class="mm">'+esc(t.title)+'</div>':'')+
         (t.memo?'<div class="mm">'+esc(t.memo)+'</div>':'')+'<div class="note">'+esc(t.src)+'</div>'+
-        (!t.auto?'<button type="button" class="cpy" data-tdel="'+esc(t.id)+'">消す</button>':'')+'</div></div>'}).join('')
+        '<div class="tkbtn"><button type="button" class="btn p sm" data-tmail="'+esc(t.id)+'">✉ メールを作る</button>'+(!t.auto?'<button type="button" class="cpy" data-tdel="'+esc(t.id)+'">消す</button>':'')+'</div></div></div>'}).join('')
       :empty('残っているやることはありません','商談や振り返りが終わると、お礼メールが自動で入ります'))+
     (doneN?'<p class="note" style="text-align:center;margin-top:8px">終わったもの '+doneN+'件（30日で消えます）</p>':'');
   $('#task-add').onclick=openTaskAdd;
+  mailPrefetch(f.map(function(it){return it.t}));
 }
 function taskOp(op,task,okMsg){
   return call('saveTask',{op:op,task:task}).then(function(r){
@@ -1077,8 +1170,9 @@ function openCal(c){
   $('#sheet').innerHTML='<h3>'+esc(c.title)+'</h3><div class="note">'+esc(dtj(c.start))+(c.member?'　'+esc(c.member):'')+(c.domains&&c.domains.length?'　'+esc(c.domains.join('、')):'')+'</div>'+(m.deal?dTel(m.deal):'')+
     (m.deal?'<div class="lbl">過去商談管理</div><dl class="info">'+[['ステータス',m.deal.status],['提案商品',m.deal.product],['提案金額',m.deal.amount!=null?yen(m.deal.amount):(m.deal.amountRaw||'')],['直近商談日',m.deal.lastMtg?md(m.deal.lastMtg):''],['最新の連絡',m.deal.latest]].filter(function(x){return x[1]}).map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>':'<div class="lbl">過去商談管理に同じ社名が見つかりません</div>')+
     (c.memo?'<div class="lbl">Gemini によるメモ（要約せず、メモの本文をそのまま表示）</div><div id="memo" class="memo">読み込み中…</div>':'')+
-    '<div class="row">'+(m.deal?'<button class="btn s" id="od">次回架電日・ノーチャンス</button>':'')+'<button class="btn p" id="cl">閉じる</button></div>';
+    '<div class="row">'+(m.deal?'<button class="btn s" id="od">次回架電日・ノーチャンス</button>':'')+'<button class="btn s" id="cm">✉ メールを作る</button><button class="btn p" id="cl">閉じる</button></div>';
   openOv();$('#cl').onclick=closeOv;
+  $('#cm').onclick=function(){var fur=/振り?返り|振返|定例|レポート|報告/.test(c.title);closeOv();setTimeout(function(){openMail({kind:new Date(c.start).getTime()<Date.now()?(fur?'振り返り後のお礼メール':'商談後のお礼メール'):'その他',co:coShort(c.title),cal:c,title:''})},60)};
   if(m.deal)$('#od').onclick=function(){closeOv();setTimeout(function(){openD(dKey(m.deal))},50)};
   if(c.memo)call('getMemo',{id:c.memo.id}).then(function(r){
     var el=$('#memo');if(!el)return;
@@ -2081,6 +2175,7 @@ document.body.addEventListener('click',function(e){
   if((t=e.target.closest('[data-copytel]'))){var bt=t;copyText(bt.dataset.copytel).then(function(){bt.textContent='コピーしました';bt.classList.add('ok');setTimeout(function(){bt.textContent='コピー';bt.classList.remove('ok')},1500)},function(){bt.textContent='コピーできませんでした'});return}
   if(e.target.closest('.dtel a'))return;
   if((t=e.target.closest('[data-tdone]'))){var id=t.dataset.tdone;t.disabled=true;var card=t.closest('.tk');if(card)card.classList.add('fading');taskOp('done',{id:id}).then(function(ok){if(ok)toast('お疲れさまでした',{action:'元に戻す',fn:function(){taskOp('undo',{id:id})}});else{t.disabled=false;t.checked=false;if(card)card.classList.remove('fading')}});return}
+  if((t=e.target.closest('[data-tmail]'))){var tk=taskList().filter(function(x){return x.id===t.dataset.tmail})[0];if(tk)openMail(tk);return}
   if((t=e.target.closest('[data-tdel]'))){if(confirm('このやることを消しますか？'))taskOp('delete',{id:t.dataset.tdel},'消しました');return}
   if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
   if((t=e.target.closest('[data-si]'))){openS(t.dataset.si);return}
