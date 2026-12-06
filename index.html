@@ -563,7 +563,7 @@ body[data-view="rank"] #apo-fab{display:none}
 </style>
 </head>
 <body>
-<div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span></div>
+<div id="boot" class="state"><div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">商談とペットを準備しています</span></div>
 
 <div id="app" hidden>
 <button type="button" class="thbtn" id="th-btn" aria-label="アプリの色を変える" title="アプリの色を変える"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5" fill="currentColor"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/><circle cx="16" cy="10" r="1.5" fill="currentColor"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg></button>
@@ -2916,7 +2916,7 @@ function showState(title,msg,retry){
 }
 function reload(){
   $('#ov').classList.remove('show');busy=false;
-  $('#boot').hidden=false;$('#boot').innerHTML='<div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">今日の架電リストを準備しています</span>';gaugeStart();
+  $('#boot').hidden=false;$('#boot').innerHTML='<div class="gauge" aria-hidden="true"><div class="gcell"><i id="gbar"></i></div><div class="gcap"></div></div><div class="gpct" id="gpct">0%</div><b>読み込み中です</b><span class="note">商談とペットを準備しています</span>';gaugeStart();
   $('#app').hidden=true;
   call('getBootstrap').then(start).catch(function(e){
     var m=errMsg(e);
