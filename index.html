@@ -584,6 +584,12 @@ body[data-view="rank"] #apo-fab{display:none}
 #deal-sum .opsf button{border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#fff;color:var(--ink)}
 #deal-sum .opsf button.warn{background:#ffe1e1;color:#b3261e}#deal-sum .opsf button.soon{background:#fff1c9;color:#7a5200}
 #deal-sum .opsf button.on{outline:3px solid currentColor}
+.tk.co-ex{background:#dcf5e3;border-color:#2e9e5b;border-left:14px solid #2e9e5b}
+.tk.co-yomi{background:#fff0c2;border-color:#e0a100;border-left:14px solid #e0a100}
+.tk .chip.cty{font-size:13px;padding:3px 12px}
+.tklg{display:flex;gap:16px;font-size:14px;font-weight:900;margin:6px 2px 4px}.tklg i{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.tk.co-ex .chip.cty{background:#2e9e5b;color:#fff}.tk.co-yomi .chip.cty{background:#e0a100;color:#fff}
+.chip.tdue{background:#d9ecff;color:#0b4f8a}
 </style>
 </head>
 <body>
@@ -1137,12 +1143,20 @@ function taskList(){
   var man=((B.tasks&&B.tasks.manual)||[]).map(function(t){return{id:t.id,auto:false,kind:t.kind,title:t.title||t.kind,co:t.co,due:t.due,memo:t.memo,src:'手で追加',done:!!t.doneAt}});
   return autoTasks().concat(man).sort(function(a,b){return String(a.due||'9').localeCompare(String(b.due||'9'))});
 }
+/* 会社の種類：受注管理にある＝既存企業、ヨミシートにある＝ヨミ企業 */
+function coType(co){
+  var k=mailNk(co);if(!k)return['',''];
+  if(((B.ops&&B.ops.items)||[]).some(function(r){return mailNk(r.name)===k})||(B.deals||[]).some(function(d){return mailNk(d.name)===k&&/運用|受注/.test(d.status||'')}))return['co-ex','既存企業'];
+  if(((B.yomi&&B.yomi.items)||[]).some(function(r){return mailNk(r.name)===k})||(B.deals||[]).some(function(d){return mailNk(d.name)===k&&d.status==='ヨミ'}))return['co-yomi','ヨミ企業'];
+  return['',''];
+}
 function rTasks(f){
   var all=taskList(),doneN=all.filter(function(t){return t.done}).length;
-  $('#deals').innerHTML='<button class="btn p" id="task-add" style="width:100%;margin-bottom:4px">＋ やることを追加</button>'+
+  $('#deals').innerHTML='<button class="btn p" id="task-add" style="width:100%;margin-bottom:4px">＋ やることを追加</button>'+'<div class="tklg"><span><i style="background:#2e9e5b"></i>既存企業</span><span><i style="background:#e0a100"></i>ヨミ企業</span><span><i style="background:#cfd8e3"></i>そのほか</span></div>'+
     (f.length?f.map(function(it){var t=it.t,late=t.due&&t.due<TODAY,tod=t.due===TODAY;
-      return'<div class="cd tk"><label class="tkc"><input type="checkbox" data-tdone="'+esc(t.id)+'" aria-label="終わった"></label><div class="tkb">'+
-        '<div class="chips"><span class="chip '+(t.auto?'':'y')+'">'+esc(t.kind||'やること')+'</span>'+(t.due?'<span class="chip '+(late?'red':tod?'y':'')+'">'+(late?'期限切れ ':'')+esc(md(t.due))+'</span>':'')+'</div>'+
+      var ty=coType(t.co);
+      return'<div class="cd tk '+ty[0]+'"><label class="tkc"><input type="checkbox" data-tdone="'+esc(t.id)+'" aria-label="終わった"></label><div class="tkb">'+
+        '<div class="chips">'+(ty[1]?'<span class="chip cty">'+ty[1]+'</span>':'')+'<span class="chip '+(t.auto?'':'y')+'">'+esc(t.kind||'やること')+'</span>'+(t.due?'<span class="chip '+(late?'red':tod?'tdue':'')+'">'+(late?'期限切れ ':'')+esc(md(t.due))+'</span>':'')+'</div>'+
         '<div class="nm">'+esc(t.co||t.title)+'</div>'+(t.co&&t.title&&t.title!==t.kind?'<div class="mm">'+esc(t.title)+'</div>':'')+
         (t.memo?'<div class="mm">'+esc(t.memo)+'</div>':'')+'<div class="note">'+esc(t.src)+'</div>'+
         '<div class="tkbtn"><button type="button" class="btn p sm" data-tmail="'+esc(t.id)+'">✉ メールを作る</button>'+(!t.auto?'<button type="button" class="cpy" data-tdel="'+esc(t.id)+'">消す</button>':'')+'</div></div></div>'}).join('')
