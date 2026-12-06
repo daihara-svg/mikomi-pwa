@@ -1054,18 +1054,12 @@ function openMail(t){
     d=mailDraft(t,kind);
     $('#sheet').innerHTML='<h3>メールを作る</h3><div class="note">'+esc(t.co||'')+'</div>'+
       '<div class="qd" id="mk">'+MAIL_KINDS.map(function(k){return'<button data-mk="'+k[0]+'" class="'+(k[0]===kind?'on':'')+'">'+k[1]+'</button>'}).join('')+'</div>'+
-      '<div class="ed"><label>宛先（To）<input type="text" id="m-to" value="'+esc(d.to)+'" placeholder="相手のアドレス"></label>'+
-      '<label>CC<input type="text" id="m-cc" value="'+esc(d.cc)+'" placeholder="社内の同席者など"></label>'+
-      '<label>件名<input type="text" id="m-su" value="'+esc(d.subj)+'"></label>'+
+      '<div class="ed"><label>件名<input type="text" id="m-su" value="'+esc(d.subj)+'"></label>'+
       '<label>本文<textarea id="m-bo" rows="14"></textarea></label></div>'+
-      '<p class="note">'+(d.src?'宛先は '+esc(d.src)+' から入れています。':'宛先は、この会社の社外予定が見つからなかったので空欄です。')+(d.memo?' 「次のステップ」は Gemini メモから引用しています。':'')+' 【】の所は書き換えてください。</p>'+
-      '<div class="row"><button class="btn s" id="m-cp">本文をコピー</button><button class="btn p" id="m-gm">Gmailで下書きを開く</button></div>';
+      '<p class="note">'+(d.memo?'「次のステップ」は Gemini メモから引用しています。':'')+'【】の所は書き換えてください。</p>'+
+      '<div class="row"><button class="btn p" id="m-cp">本文をコピー</button></div>';
     $$('#mk [data-mk]').forEach(function(b){b.onclick=function(){kind=b.dataset.mk;paint()}});
     $('#m-cp').onclick=function(){copyText($('#m-bo').value).then(function(){toast('本文をコピーしました',{})})};
-    $('#m-gm').onclick=function(){
-      var u='https://mail.google.com/mail/?authuser='+encodeURIComponent(B.me||'')+'&view=cm&fs=1&to='+encodeURIComponent($('#m-to').value)+'&cc='+encodeURIComponent($('#m-cc').value)+'&su='+encodeURIComponent($('#m-su').value)+'&body='+encodeURIComponent($('#m-bo').value);
-      window.open(u,'_blank','noopener');
-    };
     $('#m-bo').value=d.body;
     copyText(d.body).then(function(){toast('本文をコピーしました',{})},function(){});
   };
