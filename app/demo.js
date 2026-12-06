@@ -40,12 +40,12 @@
 
   function demoNk(n) { return String(n).normalize('NFKC').replace(/株式会社|有限会社|\s/g, '').toLowerCase(); }
   var DEMO_YOMI = { items: [
-    { tab: 'デモ', row: 21, owner: 'demo@example.com', name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: 'Indeed', month: '12月', sales: 300000, tanto: 'デモ', kubun: '新規', next: '見積を再送して決裁者と再提案', note: '' },
-    { tab: 'デモ', row: 22, name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: '運用代行', month: '12月', sales: 100000, tanto: 'デモ', kubun: '新規', next: '', note: '' },
-    { tab: 'デモ', row: 23, name: '株式会社みなみ精工', phase: '再訪問待ち', rank: 'D', answer: '', media: 'マイナビ転職', month: '1月', sales: 600000, tanto: 'デモ', kubun: 'リピート', next: '1月に再訪', note: '' }
+    { tab: 'デモ', row: 21, owner: 'demo@example.com', name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: 'Indeed', month: '12月', sales: 300000, gross: 60000, tanto: 'デモ', kubun: '新規', next: '見積を再送して決裁者と再提案', note: '' },
+    { tab: 'デモ', row: 22, name: D[1].name, phase: '回答待ち', rank: 'B', answer: addDays(3).slice(5).replace('-', '/'), media: '運用代行', month: '12月', sales: 100000, gross: 100000, tanto: 'デモ', kubun: '新規', next: '', note: '' },
+    { tab: 'デモ', row: 23, name: '株式会社みなみ精工', phase: '再訪問待ち', rank: 'D', answer: '', media: 'マイナビ転職', month: '1月', sales: 600000, gross: 330000, tanto: 'デモ', kubun: 'リピート', next: '1月に再訪', note: '' }
   ], error: null };
   var DEMO_OPS = { items: [
-    { tab: 'デモ', row: 5, tanto: 'デモ', name: D[0].name, media: 'マイナビ転職', start: addDays(-30), end: addDays(26), status: '掲載中', apply: 15, offer: 1, join: 0, ticket: '単発', support: 'CS', review: '12/10', note: '' },
+    { tab: 'デモ', row: 5, tanto: 'デモ', updated: addDays(-2), name: D[0].name, media: 'マイナビ転職', start: addDays(-30), end: addDays(9), status: '掲載中', apply: 15, offer: 1, join: 0, ticket: '単発', support: 'CS', review: '12/10', note: '' },
     { tab: 'デモ', row: 6, tanto: 'デモ', name: D[0].name, media: 'Air work', start: addDays(-60), end: addDays(-3), status: '掲載終了', apply: 46, offer: 3, join: 1, ticket: '単発', support: '', review: '', note: '' },
     { tab: 'デモ', row: 7, tanto: 'デモ', name: '株式会社ひかり物流', media: 'ビズリーチ', start: addDays(5), end: addDays(185), status: '準備中', apply: 0, offer: 0, join: 0, ticket: '単発', support: 'CS', review: '未定', note: '' }
   ], error: null };
@@ -199,6 +199,23 @@
     getCollection: function () { return { ok: true, collection: col }; },
     setTheme: function (k) { return { ok: true, theme: k }; },
     afterSave: function () { return { ok: true, goals: goals(0) }; },
+    // メンタルトレーニング（デモ：架空の回答。保存はしない）
+    mtGet: function () {
+      var t = new Date(), y = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+      var ago = new Date(t.getTime() - 30 * 864e5), y30 = ago.getFullYear() + '-' + ('0' + (ago.getMonth() + 1)).slice(-2) + '-' + ('0' + ago.getDate()).slice(-2);
+      return { ok: true, role: 'caller', today: y, doneToday: window.__demoMt ? 1 : 0, doneCount: 12, streak: { days: window.__demoMt ? 6 : 5, best: 9, today: !!window.__demoMt },
+        plan: { lessonId: 'u1-2', title: '言われた以上をする人', unitTitle: 'ユニット1 伸びる人の土台', no: 2, total: 8, review: false, qs: [
+          { id: 'u1-2a', kind: '教材', teach: '働く人には「言われたこと“もしない”人」「言われたこと“しか”しない人」「言われた“以上”をする人」がいます。', q: '架電リストを全部かけ終えたとき、「言われた以上」をする人なら次に何をすると思いますか。', model: '断られた理由やつながった会話の共通点を書き出して、翌日のトークを自分で変える。', note: '言われた以上をする人は、課題を自分で見つけて動きます。' },
+          { id: 'u1-2b', kind: '教材', teach: '言われた以上をする人は、自分の成長のために主体的に行動し、問題を解決するために工夫します。', q: '最近の仕事で「言われたことしかしなかった」と思う場面を1つ挙げ、どうすれば「以上」にできたかを書いてください。', model: '例：言われた件数だけかけて終わった。つながらなかった時間帯をメモして、翌日のかける順番を変えればよかった。', note: '振り返って「次はこうする」まで書けたら十分です。' },
+          { id: 'u1-2c', kind: '教材', teach: '「言われた以上」は、言われたことをやり切ったうえで、自分から一歩足すことです。', q: '上司に「この資料、明日までにまとめておいて」と頼まれました。「言われた以上」にするなら、何を足しますか。', model: '期限より早く出す。自分なりの気づきや、次にやるとよいことを一言添える。', note: '頼まれたことを外さずに、相手の次の一手が楽になるものを足します。' },
+          { id: 'd-win', kind: '振り返り', teach: '自信は、自分で決めたことが「できた」経験から生まれます。出来事の大小は問いません。', q: '今日「できた」ことを、小さなことでもいいので教えてください。', model: null, note: '「できた」を重ねるほど、自信が育ちます。' },
+          { id: 'f-model', kind: '定点', teach: '実現したいことをすでに実現している人の言葉や考え方は、成長の手本になります。', q: 'あなたが「こんなふうになりたい」と思う人は誰ですか。その人を選んだ理由も教えてください。いない場合は、いない理由を教えてください。', model: null, note: '30日後にもう一度聞きます。そのときの答えと比べてみましょう。' }] },
+        prevFixed: { 'f-model': { date: y30, text: 'まだいません。周りの人のことをよく知らないからです。' } },
+        fixed: { 'f-model': [{ date: y30, text: 'まだいません。周りの人のことをよく知らないからです。', ai: null }] },
+        history: [{ id: 'x1', date: y30, at: y30 + ' 18:10', lesson: 'u1-1', qid: 'd-fail', kind: '振り返り', q: '今日うまくいかなかったことを1つと、そのおかげで気づけたことを教えてください。', text: '受付で3回続けて断られた。でも、そのおかげで最初の一言が長すぎると気づけた。', input: '音声', ai: '断られた理由を「最初の一言」まで絞れていますね。明日は一言目を15字以内にして試してみましょう。', mgr: 'ここまで振り返れていれば十分です。明日一緒にトークを見直そう。', mgrBy: '上司' }] };
+    },
+    mtSubmit: function () { window.__demoMt = true; return { ok: true, gacha: demoGacha(), streak: { days: 6, best: 9, today: true }, doneToday: 1 }; },
+    mtComment: function (r) { return { ok: true, mgr: r.text || null, mgrBy: r.text ? '上司' : null }; },
     claimGacha: function () { if (window.__demoClaimed) return { ok: true, results: [] }; window.__demoClaimed = true; return { ok: true, results: [demoGacha()] }; },
     saveTask: function (r) {
       var st = DEMO_TASKS, t = r.task || {};

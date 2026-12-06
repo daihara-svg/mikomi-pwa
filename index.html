@@ -138,6 +138,18 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .sfbox .sfh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .warn{background:var(--red-bg);color:var(--red);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:700;margin-top:12px}
 .warn.y{background:var(--amber-bg);color:var(--amber)}
+.mtq{background:var(--bg);border-radius:20px;padding:14px;margin:10px 0}
+.mtteach{font-size:14px;color:var(--sub);border-left:4px solid var(--pink);padding-left:10px;margin-bottom:10px}
+.mtqq{font-weight:800;font-size:17px;line-height:1.6}
+.mtdots{display:flex;gap:6px;margin:6px 0 10px}.mtdots i{flex:1;height:8px;border-radius:99px;background:var(--line)}.mtdots i.on{background:var(--pink)}
+.mtbox{border-radius:16px;padding:10px 12px;margin-top:8px;background:var(--card);font-size:15px;line-height:1.7;white-space:pre-wrap}
+.mtbox b{display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+.mtbox.ai{background:#eef7ff}.mtbox.mg{background:#fff6dd}.mtbox.md{background:var(--blush)}
+.mtcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.mtcmp{grid-template-columns:1fr}}
+.mtmic{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.mtmic button{border-radius:999px;padding:8px 14px;background:var(--blush);color:var(--pink-d);font-weight:800;min-height:44px}
+.mtmic button.rec{background:var(--red);color:#fff}
+.mthist{list-style:none;padding:0;margin:0}.mthist>li{border-top:1px solid var(--line);padding:12px 0}
 .err{color:var(--red);font-size:14px;font-weight:700;margin-top:10px;min-height:1em}
 .ov.show~.toast{display:none}
 .toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%) translateY(20px);background:#3d1730;box-shadow:0 8px 24px rgba(0,0,0,.25);color:#fff;border-radius:22px;width:max-content;padding:10px 10px 10px 20px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:94vw;font-size:14px}
@@ -563,6 +575,15 @@ body[data-view="rank"] #apo-fab{display:none}
 .tip{max-width:440px;margin:16px auto 0;text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px;transition:opacity .3s}
 .tip.tipout{opacity:0}.tip .tipk{font-size:11px;font-weight:800;color:var(--pink-d,#c2185b);margin-bottom:2px}.tip b{font-size:15px}.tip p{margin:2px 0 0;font-size:13px;line-height:1.6;color:var(--ink)}
 .tipcard{max-width:none;margin:0 0 12px}
+#deal-sum{display:block}
+#deal-sum>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#deal-sum>div:first-child b{font-size:22px}
+#deal-sum .sum2{display:flex;flex-wrap:wrap;gap:4px 14px;background:var(--card);border-radius:14px;padding:8px 12px;margin-top:8px;font-size:13px}
+#deal-sum .sum2 span,#deal-sum .sum2 b{font-size:13px;white-space:nowrap}
+#deal-sum .sum2 b{font-weight:800}
+#deal-sum .opsf button{border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;background:#fff;color:var(--ink)}
+#deal-sum .opsf button.warn{background:#ffe1e1;color:#b3261e}#deal-sum .opsf button.soon{background:#fff1c9;color:#7a5200}
+#deal-sum .opsf button.on{outline:3px solid currentColor}
 </style>
 </head>
 <body>
@@ -670,6 +691,12 @@ body[data-view="rank"] #apo-fab{display:none}
     </div>
   </section>
 
+  <section id="v-mt" class="view" hidden>
+    <div class="panel" id="mt-main"><div class="note">読み込み中…</div></div>
+    <div class="panel" id="mt-growth" hidden></div>
+    <div class="panel" id="mt-hist" hidden></div>
+  </section>
+
   <section id="v-log" class="view" hidden>
     <div class="panel">
       <div class="ph"><h2 id="week-h">直近の架電数</h2><span class="note" id="week-src">Zoomの架電数（KPIシートの日別実績）</span></div>
@@ -687,6 +714,7 @@ body[data-view="rank"] #apo-fab{display:none}
   <button data-v="pet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7c-4.5 0-7 3.2-7 7s2.6 6 7 6 7-2.2 7-6-2.5-7-7-7z"/><path d="M12 7c0-2 1-3.5 3-4M12 7c-.5-1.6-1.6-2.6-3.2-2.8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>ペット</button>
   <button data-v="rank"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>ランキング</button>
   <button data-v="deals" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>商談</button>
+  <button data-v="mt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M9 12h2l1-2 1 4 1-2h1"/></svg>トレーニング</button>
   <button data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>記録</button>
 </nav>
 </div>
@@ -819,7 +847,7 @@ function dCard(d){
     '<div class="chips">'+(d.member?'<span class="chip">'+esc(d.member)+'</span>':'')+(d.status?'<span class="chip '+(/運用/.test(d.status)?'g':/掘り起こし/.test(d.status)?'y':'')+'">'+esc(d.status)+'</span>':'')+
     prods.map(function(x){return'<span class="chip" style="font-weight:500">'+esc(x)+'</span>'}).join('')+'</div>'+
     '<div class="nm">'+esc(d.name)+'</div>'+dTel(d)+digInfo(d)+'<div class="mm">'+esc(d.latest||'最新の連絡なし')+'</div>'+
-    '<div class="ft"><b>'+esc(d.amount!=null?yen(d.amount):(d.amountRaw||'金額未定'))+'</b><span class="note">'+
+    '<div class="ft"><b>'+esc(d.amount!=null?'提案額 '+yen(d.amount):(d.amountRaw?'提案額 '+d.amountRaw:'提案額 未定'))+'</b><span class="note">'+
     (d.nextCall?'次回架電 '+md(d.nextCall):'次回アクション '+md(d.next))+'</span></div></div>';
 }
 function empty(a,b){return'<div class="empty"><b>'+a+'</b>'+(b||'')+'</div>'}
@@ -898,24 +926,27 @@ function grpRows(rows){
   return order.map(function(k){return m[k]});
 }
 function dealOf(g){return(B.deals||[]).filter(function(d){return d.nkey&&d.nkey===g.nkey&&(!g.owner||!d.owner||d.owner===g.owner)})[0]||null}
-var OPS_ORDER={'掲載中':0,'準備中':1};
+var OPS_ORDER={'掲載中':0,'準備中':1},opsF=null;
+function opsEnd14(r){return r.status==='掲載中'&&/^\d{4}-/.test(r.end)&&daysBetween(TODAY,r.end)>=0&&daysBetween(TODAY,r.end)<=7}
+function opsStart7(r){return r.status!=='掲載終了'&&/^\d{4}-/.test(r.start)&&daysBetween(TODAY,r.start)>=0&&daysBetween(TODAY,r.start)<=7}
 function segItems(st){
   var ds=B.deals||[];
   if(st==='ヨミ'){
-    var y=grpRows((B.yomi&&B.yomi.items)||[]).map(function(g){g.kind='yomi';g.sales=g.rows.reduce(function(a,r){return a+(r.sales||0)},0);g.ans=g.rows.map(function(r){return r.answer}).filter(Boolean).sort()[0]||'';return g});
+    var y=grpRows(((B.yomi&&B.yomi.items)||[]).filter(yomiInQ)).map(function(g){g.kind='yomi';g.sales=g.rows.reduce(function(a,r){return a+(r.gross||0)},0);g._x=g.rows.reduce(function(a,r){return a+(r.sales||0)},0);g.ans=g.rows.map(function(r){return r.answer}).filter(Boolean).sort()[0]||'';return g});
     y.sort(function(a,b){return String(a.ans||'9').localeCompare(String(b.ans||'9'))});
     return y.concat(ds.filter(function(d){return d.status==='ヨミ'&&!d.onYomi}).map(function(d){return{kind:'deal',d:d}}));
   }
   if(st==='運用中'){
     var o=grpRows((B.ops&&B.ops.items)||[]).map(function(g){g.kind='ops';g.rows.sort(function(a,b){return(OPS_ORDER[a.status]!=null?OPS_ORDER[a.status]:5)-(OPS_ORDER[b.status]!=null?OPS_ORDER[b.status]:5)});return g})
       .filter(function(g){return g.rows.some(function(r){return r.status!=='掲載終了'})}); // 全部が掲載終了の会社は運用中に出さない
+    if(opsF){var fn=opsF==='end14'?opsEnd14:opsStart7;o=o.filter(function(g){return g.rows.some(fn)}).map(function(g){var c=Object.assign({},g);c.rows=g.rows.filter(fn);return c})}
     o.forEach(function(g){g.endNext=g.rows.filter(function(r){return r.status!=='掲載終了'&&/^\d{4}-/.test(r.end)}).map(function(r){return r.end}).sort()[0]||'9999'});
     o.sort(function(a,b){return a.endNext.localeCompare(b.endNext)});
-    return o.concat(ds.filter(function(d){return d.status==='運用中'&&!d.onOps}).map(function(d){return{kind:'deal',d:d}}));
+    return o.concat(opsF?[]:ds.filter(function(d){return d.status==='運用中'&&!d.onOps}).map(function(d){return{kind:'deal',d:d}}));
   }
   if(st==='やること')return taskList().filter(function(t){return!t.done}).map(function(t){return{kind:'task',t:t}});
   if(st==='予定'||st==='過去商談'){
-    var now=Date.now(),cs=((B.cal&&B.cal.items)||[]).filter(function(c){return st==='予定'?new Date(c.start).getTime()>=now-36e5:new Date(c.start).getTime()<now-36e5});
+    var now=Date.now(),cs=((B.cal&&B.cal.items)||[]).filter(isDealMeeting).filter(function(c){return st==='予定'?new Date(c.start).getTime()>=now-36e5:new Date(c.start).getTime()<now-36e5});
     cs.sort(function(a,b){return st==='予定'?String(a.start).localeCompare(b.start):String(b.start).localeCompare(a.start)});
     var out=cs.map(function(c){return{kind:'cal',c:c}});
     if(st==='過去商談'){ // カレンダーにない直近の商談（過去商談管理の直近商談日）も足す
@@ -936,10 +967,10 @@ function rDeals(){
   $('#deal-seg').innerHTML=sts.concat(['すべて']).map(function(st){return'<button data-ds="'+esc(st)+'" class="'+(st===dseg?'on':'')+'">'+esc(st)+' <small>'+segItems(st).length+'</small></button>'}).join('');
   var q=coreNorm(dq);
   var f=segItems(dseg).filter(function(it){return!q||coreNorm(itemName(it)).indexOf(q)>=0});
-  var sum=f.reduce(function(a,it){return a+(it.kind==='yomi'?(it.sales||0):it.kind==='deal'?(it.d.amount||0):0)},0);
-  var src=dseg==='ヨミ'?'ヨミシートと同期（10分ごと）':dseg==='運用中'?'受注管理シートと同期（10分ごと）':dseg==='予定'||dseg==='過去商談'?'カレンダーの社外予定（前後45日）':'';
+  var sum=f.reduce(function(a,it){return a+(it.kind==='yomi'?(it.sales||0):0)},0);
+  var src=dseg==='ヨミ'?'ヨミシートと同期（10分ごと）・計上月が'+qMonths().join('・')+'月のもの':dseg==='運用中'?'受注管理シートと同期（10分ごと）':dseg==='予定'||dseg==='過去商談'?'カレンダーの社外予定（前後45日）':'';
   var err=(dseg==='ヨミ'&&B.yomi&&B.yomi.error)||(dseg==='運用中'&&B.ops&&B.ops.error)||((dseg==='予定'||dseg==='過去商談')&&B.cal&&B.cal.errors&&B.cal.errors.length?B.cal.errors.join('・'):'')||'';
-  $('#deal-sum').innerHTML='<div><span>'+esc(dseg)+(q?'（検索中）':'')+'</span><b>'+f.length+'件</b><span>'+(dseg==='運用中'||dseg==='予定'||dseg==='過去商談'||dseg==='やること'?'':(sum?esc(yen(sum)):'金額未定'))+'</span></div>'+segSummary(dseg,f)+
+  $('#deal-sum').innerHTML='<div><span>'+esc(dseg)+(q?'（検索中）':'')+'</span><b>'+f.length+'件</b><span>'+(dseg==='ヨミ'?'粗利 '+esc(yen(sum)):dseg==='運用中'||dseg==='予定'||dseg==='過去商談'||dseg==='やること'?'':'')+'</span></div>'+segSummary(dseg,f)+
     (src?'<p class="note" style="margin:6px 2px 0">'+esc(src)+(err?'　<b style="color:#c62828">'+esc(/カレンダー/.test(err)?err:'シートを読めませんでした')+'</b>':'')+'</p>':'');
   if(dseg==='やること'){rTasks(f);lastItems=f;return}
   $('#deals').innerHTML=f.length?f.map(function(it,i){return it.kind==='deal'?dCard(it.d):it.kind==='cal'?cCard(it.c,i):sCard(it,i)}).join(''):empty(q?'見つかりません':'該当する案件はありません',q?'社名の一部で探してください':'');
@@ -955,12 +986,14 @@ function sCard(g,i){
     var ph=g.rows.map(function(r){return r.phase}).filter(function(x,j,a){return a.indexOf(x)===j});
     var rk=g.rows.map(function(r){return r.rank}).filter(Boolean).filter(function(x,j,a){return a.indexOf(x)===j}).sort();
     chips+=ph.map(function(x){return'<span class="chip y">'+esc(x)+'</span>'}).join('')+rk.map(function(x){return'<span class="chip">'+esc(x)+'ヨミ</span>'}).join('');
-    body=g.rows.map(function(r){return'<div class="sl"><b>'+esc(r.media||'媒体未定')+'</b><span>'+esc(r.month||'')+(r.sales!=null?'　'+esc(yen(r.sales)):'')+'</span></div>'}).join('');
+    body=g.rows.map(function(r){return'<div class="sl"><b>'+esc(r.media||'媒体未定')+'</b><span>'+esc(r.month||'')+(r.gross!=null?'　粗利 '+esc(yen(r.gross)):'')+'</span></div>'}).join('');
     var nx=g.rows.map(function(r){return r.next}).filter(Boolean)[0];
     var ay=ymdOf(g.ans),late=ay&&ay<TODAY;
-    body+='<div class="ft"><b>'+(g.sales?'合計 '+esc(yen(g.sales)):'金額未定')+'</b><span class="note">'+(g.ans?'次のアクション '+esc(md(ymdOf(g.ans)||g.ans)):'次のアクション日 未定')+(late?' '+badge('期限を過ぎています','red'):ay===TODAY?' '+badge('今日','y'):'')+'</span></div>'+(nx?'<div class="mm">次：'+esc(nx)+'</div>':'');
+    body+='<div class="ft"><b>'+(g.sales?'粗利 '+esc(yen(g.sales)):'粗利 未記入')+'</b><span class="note">'+(g.ans?'次のアクション '+esc(md(ymdOf(g.ans)||g.ans)):'次のアクション日 未定')+(late?' '+badge('期限を過ぎています','red'):ay===TODAY?' '+badge('今日','y'):'')+'</span></div>'+(nx?'<div class="mm">次：'+esc(nx)+'</div>':'');
   }else{
     var st=g.rows.map(function(r){return r.status}).filter(function(x,j,a){return x&&a.indexOf(x)===j});
+    var up=g.rows.map(function(r){return r.updated}).filter(function(x){return/^\d{4}-/.test(x||'')}).sort().pop();
+    if(up)chips+='<span class="chip" style="font-weight:500">最終更新 '+esc(md2(up))+'</span>';
     body=g.rows.map(function(r){return'<div class="sl'+(r.status==='掲載終了'?' off':'')+'"><b>'+esc(r.media||'媒体')+'</b>'+(r.status?'<span class="chip '+(r.status==='掲載中'?'g':r.status==='掲載終了'?'':'y')+'" style="min-height:0;padding:1px 8px">'+esc(r.status)+'</span>':'')+'<span>'+esc(md2(r.start))+'〜'+esc(md2(r.end))+'</span><span class="ao">応募 <b>'+num(r.apply)+'</b>・内定 <b>'+num(r.offer)+'</b>・入社 <b>'+num(r.join)+'</b></span>'+opsBadges(r)+'</div>'}).join('');
   }
   return'<div class="cd sc" role="button" tabindex="0" data-si="'+i+'">'+chips+'</div><div class="nm">'+esc(g.name)+'</div>'+tel+body+'</div>';
@@ -1075,6 +1108,9 @@ var TIPS=[
 var tipI=Math.floor(Math.random()*TIPS.length),tipT=null;
 function tipHtml(){var t=TIPS[tipI%TIPS.length];return'<div class="tipk">📰 新人向け 人材業界の豆知識</div><b>'+esc(t[0])+'</b><p>'+esc(t[1])+'</p>'}
 function tipMount(el){if(!el)return;el.innerHTML=tipHtml();clearInterval(tipT);tipT=setInterval(function(){if(!el.isConnected){clearInterval(tipT);return}tipI++;el.classList.add('tipout');setTimeout(function(){el.innerHTML=tipHtml();el.classList.remove('tipout')},300)},7000)}
+/* ヨミは四半期で動く：今月〜四半期末（1Q=4〜6月、2Q=7〜9月、3Q=10〜12月、4Q=1〜3月）の計上月だけ出す。計上月が空の行は出す */
+function qMonths(){var m=T0.getMonth()+1,end=Math.ceil(m/3)*3,out=[];for(var i=m;i<=end;i++)out.push(i);return out}
+function yomiInQ(r){var mm=String(r.month||'').match(/(\d{1,2})\s*月/);if(!mm)return true;return qMonths().indexOf(+mm[1])>=0}
 /* ---------- やること ---------- */
 var TASK_KINDS=['商談後のお礼メール','振り返り後のお礼メール','見積送付','資料送付','発注書送付','掲載開始の連絡','掲載終了の連絡','日程調整','その他'];
 function nextBiz(ymd){var d=new Date(ymd+'T00:00:00');do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -1085,6 +1121,7 @@ function autoTasks(){
   var st=B.tasks||{done:{}},done=st.done||{},out=[],me=B.me,lim=addB(-14),now=Date.now();
   ((B.cal&&B.cal.items)||[]).forEach(function(c){
     if(c.owner&&me&&c.owner!==me)return;
+    if(!isDealMeeting(c))return;
     var t=new Date(c.end||c.start).getTime();if(t>now)return;
     var day=ymdLocal(c.start);if(day<lim)return;
     var furi=/振り?返り|振返|定例|レポート|報告/.test(c.title);
@@ -1097,7 +1134,7 @@ function autoTasks(){
     var due=ymdOf(r.answer);if(!r.next&&!due)return;
     var k=(r.nkey||r.name)+'|'+due;if(seenY[k])return;seenY[k]=1; // 同じ会社・同じアクションは1つに
     var q=/見積/.test(r.next||''),id='yomi:'+r.tab+':'+r.row+':next';
-    out.push({id:id,auto:true,kind:q?'見積送付':'ネクストアクション',title:r.next||'ネクストアクション（内容未記入）',co:r.name,due:due||TODAY,src:'ヨミシート（'+(r.phase||'')+(r.rank?'・'+r.rank+'ヨミ':'')+'）',memo:(r.media||'')+(r.sales!=null?' '+yen(r.sales):''),done:!!done[id]});
+    out.push({id:id,auto:true,kind:q?'見積送付':'ネクストアクション',title:r.next||'ネクストアクション（内容未記入）',co:r.name,due:due||TODAY,src:'ヨミシート（'+(r.phase||'')+(r.rank?'・'+r.rank+'ヨミ':'')+'）',memo:(r.media||'')+(r.gross!=null?' 粗利 '+yen(r.gross):''),done:!!done[id]});
   });
   ((B.ops&&B.ops.items)||[]).forEach(function(r){
     if(r.owner&&me&&r.owner!==me)return;
@@ -1162,18 +1199,35 @@ function daysBetween(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+
 function badge(t,c){return'<span class="bdg '+(c||'')+'">'+esc(t)+'</span>'}
 function segSummary(st,f){
   if(st==='ヨミ'){
-    var by={},mon={};f.forEach(function(it){(it.kind==='yomi'?it.rows:[]).forEach(function(r){var k=r.rank||'確度なし';by[k]=by[k]||{n:0,y:0};by[k].n++;by[k].y+=r.sales||0;var mk=r.month||'計上月なし';mon[mk]=(mon[mk]||0)+(r.sales||0)})});
-    var app=f.filter(function(it){return it.kind==='deal'}),appY=app.reduce(function(a,it){return a+(it.d.amount||0)},0);
-    if(app.length){by['シート外（アプリだけ）']={n:app.length,y:appY}}
+    var by={},mon={};f.forEach(function(it){(it.kind==='yomi'?it.rows:[]).forEach(function(r){var k=r.rank||'確度なし';by[k]=by[k]||{n:0,y:0};by[k].n++;by[k].y+=r.gross||0;var mk=r.month||'計上月なし';mon[mk]=(mon[mk]||0)+(r.gross||0)})});
+    var app=f.filter(function(it){return it.kind==='deal'}),appY=0;
+    if(app.length){by['シート外']={n:app.length,y:null}}
     var ks=Object.keys(by).sort();if(!ks.length)return'';
-    return'<div class="sum2">'+ks.map(function(k){return'<span><b>'+esc(k)+(k.length===1?'ヨミ':'')+'</b> '+by[k].n+'件・'+esc(yen(by[k].y))+'</span>'}).join('')+'</div>'+
-      '<div class="sum2">'+Object.keys(mon).map(function(k){return'<span>'+esc(k)+' '+esc(yen(mon[k]))+'</span>'}).join('')+'</div>';
+    return'<div class="sum2">'+ks.map(function(k){return'<span><b>'+esc(k)+(k.length===1?'ヨミ':'')+'</b> '+by[k].n+'件'+(by[k].y==null?'（粗利なし）':'・粗利 '+esc(yen(by[k].y)))+'</span>'}).join('')+'</div>'+
+      '<div class="sum2"><span><b>計上月別の粗利</b></span>'+Object.keys(mon).map(function(k){return'<span>'+esc(k)+' '+esc(yen(mon[k]))+'</span>'}).join('')+'</div>';
   }
   if(st==='運用中'){
-    var n={'掲載中':0,'準備中':0},end14=0;f.forEach(function(it){(it.rows||[]).forEach(function(r){if(n[r.status]!=null)n[r.status]++;if(r.status==='掲載中'&&/^\d{4}-/.test(r.end)&&daysBetween(TODAY,r.end)<=14)end14++})});
-    return'<div class="sum2"><span>掲載中 '+n['掲載中']+'媒体</span><span>準備中 '+n['準備中']+'媒体</span>'+(end14?'<span class="warn">2週間以内に終了 '+end14+'媒体</span>':'')+'</div>';
+    var all=((B.ops&&B.ops.items)||[]),n={'掲載中':0,'準備中':0};all.forEach(function(r){if(n[r.status]!=null)n[r.status]++});
+    var e14=all.filter(opsEnd14).length,s7=all.filter(opsStart7).length;
+    return'<div class="sum2"><span>掲載中 '+n['掲載中']+'媒体</span><span>準備中 '+n['準備中']+'媒体</span></div>'+
+      '<div class="sum2 opsf"><button data-opsf="end14" class="warn'+(opsF==='end14'?' on':'')+'">1週間以内に掲載終了 '+e14+'媒体</button><button data-opsf="start7" class="soon'+(opsF==='start7'?' on':'')+'">1週間以内に掲載開始 '+s7+'媒体</button>'+(opsF?'<button data-opsf="">すべて表示</button>':'')+'</div>';
   }
   return'';
+}
+
+/* 商談の予定かどうか。社内の行事（ロープレ・研修など）や、個人アドレスだけの予定は外す */
+var FREE_MAIL=/@(gmail\.com|googlemail\.com|yahoo\.co\.jp|yahoo\.com|icloud\.com|me\.com|outlook\.com|outlook\.jp|hotmail\.com|hotmail\.co\.jp|live\.jp|docomo\.ne\.jp|ezweb\.ne\.jp|softbank\.ne\.jp|i\.softbank\.jp)$/i;
+var VENDOR_MAIL=/@([\w.-]*\.)?(mynavi|persol|en-japan|bizreach|indeed|openwork|vorkers|careerdesign|type|recruit|herp|wantedly|jobmedley|airwork)\./i;
+var NOT_DEAL=/ロープレ|研修|勉強会|大学|部会|朝会|夕会|全体会|共有会|社内|1on1|１on１|評価|懇親|飲み会|忘年会|新年会|ビューティー|面接|説明会|内定者|オンボーディング|採用面談|ランチ/;
+var DEAL_WORD=/様|御中|商談|打ち?合わ?せ|打合せ|お打合せ|ご提案|提案|振り?返り|振返|キックオフ|ヒアリング|お見積|見積|定例|MTG|ミーティング|ご相談|初回|訪問/;
+function isDealMeeting(c){
+  if(!c)return false;
+  var t=String(c.title||'');
+  var ext=(c.people||[]).filter(function(x){return x.ext&&!FREE_MAIL.test(x.email||'')&&!VENDOR_MAIL.test(x.email||'')}); // 媒体社（マイナビ・doda など）だけの打ち合わせは商談ではない
+  if(c.people&&!ext.length)return false; // 社外の人が個人アドレスだけ
+  if(NOT_DEAL.test(t)&&!/様|御中/.test(t))return false;
+  var m=coOf(c);if(m.deal||m.yomi.length||m.ops.length)return true; // 商談・ヨミ・運用中の会社と社名が合う
+  return DEAL_WORD.test(t);
 }
 /* 予定・過去商談：社名で、過去商談管理・ヨミ・運用中とつなぐ */
 function coOf(c){
@@ -1191,7 +1245,7 @@ function cCard(c,i){
     (m.deal&&m.deal.status&&!m.yomi.length?'<span class="chip">'+esc(m.deal.status)+'</span>':'')+(m.yomi.length?'<span class="chip y">ヨミ '+esc(m.yomi[0].rank||'')+'</span>':'')+(m.ops.length?'<span class="chip g">運用中</span>':'')+(c.memo?'<span class="chip">📝 Geminiメモ</span>':'')+'</div>';
   var info='';
   if(m.deal&&m.deal.product)info+='<div class="sl"><b>提案商品</b><span>'+esc(m.deal.product)+'</span></div>';
-  if(m.yomi.length)info+='<div class="sl"><b>ヨミ</b><span>'+esc(m.yomi.map(function(r){return r.media+(r.sales!=null?' '+yen(r.sales):'')}).join('、'))+'</span></div>';
+  if(m.yomi.length)info+='<div class="sl"><b>ヨミ</b><span>'+esc(m.yomi.map(function(r){return r.media+(r.gross!=null?' 粗利'+yen(r.gross):'')}).join('、'))+'</span></div>';
   if(m.ops.length)info+='<div class="sl"><b>運用中</b><span>'+esc(m.ops.filter(function(r){return r.status!=='掲載終了'}).map(function(r){return r.media}).join('、')||'掲載終了')+'</span></div>';
   return'<div class="cd sc" role="button" tabindex="0" data-si="'+i+'">'+chips+'<div class="nm">'+esc(c.title)+'</div>'+(m.deal?dTel(m.deal):'')+info+
     (m.deal&&m.deal.latest?'<div class="mm">'+esc(m.deal.latest)+'</div>':'')+'</div>';
@@ -1217,7 +1271,7 @@ var YOMI_PHASES=['回答待ち','再訪問待ち','提案前','受注','失注']
 function editRows(g){
   if(g.kind==='yomi')return g.rows.map(function(r,j){
     var ph=YOMI_PHASES.indexOf(r.phase)<0?[r.phase].concat(YOMI_PHASES):YOMI_PHASES;
-    return'<div class="ed" data-j="'+j+'"><div class="lbl">'+esc(r.media||'媒体')+'　'+esc(r.month||'')+(r.sales!=null?'　'+esc(yen(r.sales)):'')+'</div>'+
+    return'<div class="ed" data-j="'+j+'"><div class="lbl">'+esc(r.media||'媒体')+'　'+esc(r.month||'')+(r.gross!=null?'　粗利 '+esc(yen(r.gross)):'')+'</div>'+
       '<label>フェーズ<select data-f="phase">'+ph.map(function(x){return'<option'+(x===r.phase?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'+
       '<label>ヨミ確度<select data-f="rank">'+['','B','C','D'].map(function(x){return'<option value="'+x+'"'+(x===r.rank?' selected':'')+'>'+(x||'なし')+'</option>'}).join('')+'</select></label>'+
       '<label>ネクストアクション日（シートの「回答日」）<input type="date" data-f="answer" value="'+esc(ymdOf(r.answer))+'"></label>'+
@@ -1258,9 +1312,10 @@ function saveRows(g,btn){
   }).catch(function(e){btn.disabled=false;btn.textContent='シートに保存する';$('#serr').textContent=errMsg(e)});
 }
 function opsBadges(r){
+  if(opsStart7(r))return'<span class="bdgs">'+badge('掲載開始まで'+daysBetween(TODAY,r.start)+'日','y')+'</span>';
   if(r.status!=='掲載中')return'';
   var b='';
-  if(/^\d{4}-/.test(r.end)){var d=daysBetween(TODAY,r.end);if(d>=0&&d<=14)b+=badge('終了まで'+d+'日',d<=7?'red':'y')}
+  if(/^\d{4}-/.test(r.end)){var d=daysBetween(TODAY,r.end);if(d>=0&&d<=7)b+=badge('終了まで'+d+'日',d<=3?'red':'y')}
   if(r.apply===0&&/^\d{4}-/.test(r.start)&&daysBetween(r.start,TODAY)>=7)b+=badge('応募0件','red');
   return b?'<span class="bdgs">'+b+'</span>':'';
 }
@@ -1268,8 +1323,8 @@ function md2(x){var m=String(x||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?
 function openS(i){
   var g=lastItems[+i];if(!g||g.kind==='deal')return;if(g.kind==='cal'){openCal(g.c);return}
   var d=dealOf(g);
-  var rows=g.kind==='yomi'?g.rows.map(function(r){return[['フェーズ',r.phase],['ヨミ確度',r.rank],['提案媒体',r.media],['計上月',r.month],['売上',r.sales!=null?yen(r.sales):''],['ネクストアクション日（シートの回答日）',r.answer],['区分',r.kubun],['ネクストアクション',r.next],['備考',r.note]]})
-    :g.rows.map(function(r){return[['媒体',r.media],['掲載ステータス',r.status],['掲載期間',md2(r.start)+'〜'+md2(r.end)],['応募数',num(r.apply)],['内定',num(r.offer)],['入社',num(r.join)],['チケット残',r.ticket],['サポート担当',r.support],['次回振り返り',r.review],['備考',r.note]]});
+  var rows=g.kind==='yomi'?g.rows.map(function(r){return[['フェーズ',r.phase],['ヨミ確度',r.rank],['提案媒体',r.media],['計上月',r.month],['粗利',r.gross!=null?yen(r.gross):''],['売上（見積額）',r.sales!=null?yen(r.sales):''],['ネクストアクション日（シートの回答日）',r.answer],['区分',r.kubun],['ネクストアクション',r.next],['備考',r.note]]})
+    :g.rows.map(function(r){return[['媒体',r.media],['最終更新日',r.updated?md2(r.updated):''],['掲載ステータス',r.status],['掲載期間',md2(r.start)+'〜'+md2(r.end)],['応募数',num(r.apply)],['内定',num(r.offer)],['入社',num(r.join)],['チケット残',r.ticket],['サポート担当',r.support],['次回振り返り',r.review],['備考',r.note]]});
   $('#sheet').innerHTML='<h3>'+esc(g.name)+'</h3>'+(g.member?'<div class="note">'+esc(g.member)+'</div>':'')+(d?dTel(d):'')+
     '<div class="lbl">'+(g.kind==='yomi'?'ヨミシートの内容（表示のみ）':'受注管理シートの内容（表示のみ）')+'</div>'+
     rows.map(function(info){return'<dl class="info">'+info.filter(function(x){return x[1]}).map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>'}).join('<hr style="border:0;border-top:1px dashed var(--line);margin:8px 0">')+
@@ -2195,6 +2250,7 @@ function go(v){
   if(v!=='pet')stopIdle();
   if(v==='pet'){rPet();setTimeout(runFx,400);tipMount($('#pet-tip'))}
   if(v==='rank')rRank();
+  if(v==='mt')mtOpen();else if(typeof mtMicStop==='function')mtMicStop();
   petPoll(v==='pet'||v==='rank');
   if(v==='list'&&!listLoaded){listLoaded=true;rListControls();loadList(true)}
 }
@@ -2213,7 +2269,8 @@ document.body.addEventListener('click',function(e){
   if((t=e.target.closest('[data-u]'))){undo(t.dataset.u);return}
   if((t=e.target.closest('[data-a]'))){listState.area=t.dataset.a;rListControls();loadList(true);return}
   if((t=e.target.closest('[data-s]'))){listState.status=t.dataset.s;rListControls();loadList(true);return}
-  if((t=e.target.closest('[data-ds]'))){dseg=t.dataset.ds;rDeals();return}
+  if((t=e.target.closest('[data-opsf]'))){opsF=t.dataset.opsf||null;rDeals();return}
+  if((t=e.target.closest('[data-ds]'))){dseg=t.dataset.ds;opsF=null;rDeals();return}
   if((t=e.target.closest('[data-tm]'))){tmMode=t.dataset.tm;rRank();return}
   if((t=e.target.closest('#pn-btn'))){editName();return}
 });
@@ -2864,14 +2921,155 @@ function lifeSit(host,ws){
 function lifeStart(){clearInterval(LIFE_T);LIFE_T=setInterval(lifeTick,5000)}
 lifeStart();
 
+/* ---------- メンタルトレーニング（毎日5問。記述か音声。回答は上司にも共有） ---------- */
+var MT=null,MTS=null,MTL=false; // MT=mtGet の返り値、MTS=進行中のレッスン {step,phase,ans}
+var MT_SR=window.SpeechRecognition||window.webkitSpeechRecognition,mtRec=null;
+function mtKey(){return MT&&MT.plan?'mt-draft:'+MT.today+':'+MT.plan.lessonId:''}
+function mtSaveDraft(){try{if(MTS&&mtKey())localStorage.setItem(mtKey(),JSON.stringify(MTS))}catch(e){}}
+function mtOpen(){if(!MTL)mtLoad();else mtRender()}
+function mtLoad(){
+  MTL=true;$('#mt-main').innerHTML='<div class="note">読み込み中…</div>';
+  call('mtGet').then(function(r){
+    if(!r||r.ok===false){$('#mt-main').innerHTML='<div class="err">'+esc(r&&r.message||'読み込めませんでした')+'</div><button class="btn s" id="mt-re">もう一度</button>';$('#mt-re').onclick=mtLoad;MTL=false;return}
+    MT=r;MTS=null;
+    try{var d=localStorage.getItem(mtKey());if(d){MTS=JSON.parse(d);if(!MTS||!Array.isArray(MTS.ans))MTS=null}}catch(e){MTS=null}
+    mtRender();
+  },function(e){$('#mt-main').innerHTML='<div class="err">読み込めませんでした（'+esc(e&&e.message||e)+'）</div><button class="btn s" id="mt-re">もう一度</button>';$('#mt-re').onclick=mtLoad;MTL=false});
+}
+function mtRender(){if(!MT)return;if(MT.role==='manager')mtRenderMgr();else{mtRenderMain();mtRenderGrowth();mtRenderHist()}}
+function mtStreakHtml(st){var n=st&&st.days||0;return'<span class="chip">🔥 '+n+'日連続</span>'}
+function mtRenderMain(){
+  var el=$('#mt-main'),p=MT.plan;
+  if(!p){el.innerHTML='<div class="note">レッスンがありません</div>';return}
+  if(!MTS){
+    var done=MT.doneToday>0;
+    el.innerHTML='<div class="ph"><h2>今日のトレーニング</h2>'+mtStreakHtml(MT.streak)+'</div>'+
+      (done?'<div class="mtq"><div class="mtqq">今日のレッスンは完了しています 🎉</div><div class="note">AIの一言は、少したつと下の「これまでの回答」に届きます。</div></div>':'')+
+      '<div class="mtq"><div class="note">'+esc(p.unitTitle)+'　'+esc(p.no)+' / '+esc(p.total)+(p.review?'　<span class="chip">復習</span>':'')+'</div>'+
+      '<div class="mtqq">'+esc(p.title)+'</div><div class="note">5問・約3分。文字でも音声でも答えられます。</div></div>'+
+      '<button class="btn p" id="mt-go" style="width:100%">'+(done?'もう1レッスンやる':'はじめる')+'</button>';
+    $('#mt-go').onclick=function(){MTS={step:0,phase:'ask',ans:[]};mtSaveDraft();mtRenderMain()};
+    return;
+  }
+  var i=MTS.step,q=p.qs[i],a=MTS.ans[i]||{qid:q.id,text:'',input:'text'};
+  var dots='<div class="mtdots">'+p.qs.map(function(_,k){return'<i class="'+(k<i||(k===i&&MTS.phase==='review')?'on':'')+'"></i>'}).join('')+'</div>';
+  var head='<div class="ph"><h2>'+esc(p.title)+'</h2><span class="note">'+(i+1)+' / '+p.qs.length+'</span></div>'+dots;
+  var box='<div class="mtq"><span class="chip">'+esc(q.kind)+'</span>'+(q.teach?'<div class="mtteach" style="margin-top:8px">'+esc(q.teach)+'</div>':'')+'<div class="mtqq">'+esc(q.q)+'</div></div>';
+  if(MTS.phase==='ask'){
+    el.innerHTML=head+box+'<textarea id="mt-in" placeholder="ここに書くか、マイクで話してください">'+esc(a.text)+'</textarea>'+
+      '<div class="mtmic">'+(MT_SR?'<button type="button" id="mt-mic">🎤 話して答える</button>':'<span class="note">スマホのキーボードのマイクでも音声入力できます</span>')+'<span class="note">※回答は上司にも共有されます</span></div>'+
+      '<div class="err" id="mt-err"></div><div class="row">'+(i>0?'<button class="btn s" id="mt-back">戻る</button>':'<button class="btn s" id="mt-quit">やめる</button>')+'<button class="btn p" id="mt-ok">答える</button></div>';
+    var ta=$('#mt-in');
+    ta.oninput=function(){a.text=ta.value;MTS.ans[i]=a;mtSaveDraft()};
+    if(MT_SR)$('#mt-mic').onclick=function(){mtMic(ta,a)};
+    if($('#mt-back'))$('#mt-back').onclick=function(){mtMicStop();MTS.step--;MTS.phase='review';mtSaveDraft();mtRenderMain()};
+    if($('#mt-quit'))$('#mt-quit').onclick=function(){mtMicStop();if(a.text&&!confirm('書いた内容は端末に残ります。やめますか？'))return;MTS=null;mtRenderMain()};
+    $('#mt-ok').onclick=function(){
+      mtMicStop();a.text=ta.value.trim();
+      if(!a.text){$('#mt-err').textContent='ひとことでも答えてください';return}
+      if(a.text.length>1000){$('#mt-err').textContent='1000字までです';return}
+      MTS.ans[i]=a;MTS.phase='review';mtSaveDraft();mtRenderMain();
+    };
+    return;
+  }
+  // 答えたあと：模範回答・解説。定点は前回の自分と並べる
+  var prev=MT.prevFixed&&MT.prevFixed[q.id],last=i===p.qs.length-1;
+  var mine='<div class="mtbox"><b>今回のあなた（'+esc(md(MT.today))+'）</b>'+esc(a.text)+'</div>';
+  el.innerHTML=head+box+
+    (prev?'<div class="mtcmp"><div class="mtbox"><b>前回のあなた（'+esc(md(prev.date))+'）</b>'+esc(prev.text)+'</div>'+mine+'</div>':mine)+
+    (q.model?'<div class="mtbox md"><b>模範回答</b>'+esc(q.model)+'</div>':'')+
+    (q.note?'<div class="mtbox"><b>解説</b>'+esc(q.note)+'</div>':'')+
+    '<div class="err" id="mt-err"></div><div class="row"><button class="btn s" id="mt-edit">書き直す</button><button class="btn p" id="mt-next">'+(last?'送信して完了':'次へ')+'</button></div>';
+  $('#mt-edit').onclick=function(){MTS.phase='ask';mtSaveDraft();mtRenderMain()};
+  $('#mt-next').onclick=function(){
+    if(!last){MTS.step++;MTS.phase='ask';mtSaveDraft();mtRenderMain();scrollTo(0,0);return}
+    var bt=$('#mt-next');bt.disabled=true;bt.textContent='送信しています…';
+    call('mtSubmit',{lessonId:p.lessonId,answers:MTS.ans.map(function(x){return{qid:x.qid,text:x.text,input:x.input}})}).then(function(r){
+      if(!r||r.ok===false){bt.disabled=false;bt.textContent='送信して完了';$('#mt-err').textContent=r&&r.message||'送信できませんでした';if(r&&r.code==='STALE'){try{localStorage.removeItem(mtKey())}catch(e){}}return}
+      try{localStorage.removeItem(mtKey())}catch(e){}
+      MTS=null;toast('おつかれさまでした！ '+((r.streak&&r.streak.days)||1)+'日連続です');
+      if(r.gacha)showGacha(r.gacha);
+      mtLoad();
+    },function(e){bt.disabled=false;bt.textContent='送信して完了';$('#mt-err').textContent='送信できませんでした（'+(e&&e.message||e)+'）'});
+  };
+}
+function mtMic(ta,a){
+  if(mtRec){mtMicStop();return}
+  try{
+    var r=new MT_SR();r.lang='ja-JP';r.continuous=true;r.interimResults=true;
+    var base=ta.value?ta.value.replace(/\s+$/,'')+'\n':'';
+    r.onresult=function(ev){var fin='',tmp='';for(var k=0;k<ev.results.length;k++){var t=ev.results[k][0].transcript;if(ev.results[k].isFinal)fin+=t;else tmp+=t}ta.value=base+fin+tmp;a.text=ta.value;a.input='voice';mtSaveDraft()};
+    r.onerror=function(ev){var e=$('#mt-err');if(e)e.textContent=ev.error==='not-allowed'?'マイクの使用が許可されていません':'音声を聞き取れませんでした';mtMicStop()};
+    r.onend=function(){mtRec=null;var b=$('#mt-mic');if(b){b.classList.remove('rec');b.textContent='🎤 話して答える'}};
+    r.start();mtRec=r;var b=$('#mt-mic');b.classList.add('rec');b.textContent='■ 止める';
+  }catch(e){var er=$('#mt-err');if(er)er.textContent='この端末では音声入力を使えません。キーボードのマイクを使ってください';mtRec=null}
+}
+function mtMicStop(){if(mtRec){try{mtRec.stop()}catch(e){}mtRec=null}}
+function mtAnsHtml(x,mgr){
+  return'<li><div class="chips"><span class="chip">'+esc(md(x.date))+'</span><span class="chip">'+esc(x.kind)+'</span>'+(x.input==='音声'?'<span class="chip">🎤</span>':'')+'</div>'+
+    '<div class="note" style="margin-top:6px">'+esc(x.q)+'</div><div class="mtbox">'+esc(x.text)+'</div>'+
+    (x.ai?'<div class="mtbox ai"><b>AIの一言</b>'+esc(x.ai)+'</div>':'<div class="note" style="margin-top:6px">AIの一言は準備中です</div>')+
+    (x.mgr?'<div class="mtbox mg"><b>'+esc(x.mgrBy||'上司')+'さんから</b>'+esc(x.mgr)+'</div>':'')+
+    (mgr?'<div class="mtmic"><button type="button" data-mtc="'+esc(x.id)+'">'+(x.mgr?'コメントを直す':'コメントする')+'</button></div>':'')+'</li>';
+}
+function mtGrowthHtml(fx){
+  var keys=Object.keys(fx||{}).filter(function(k){return fx[k].length});
+  if(!keys.length)return'';
+  return keys.map(function(k){
+    var L=fx[k],cur=L[L.length-1],old=L.length>1?L[L.length-2]:null;
+    return'<div class="mtq"><div class="mtqq" style="font-size:15px">'+esc(MT_FQ[k]||k)+'</div>'+
+      (old?'<div class="mtcmp"><div class="mtbox"><b>'+esc(md(old.date))+'</b>'+esc(old.text)+'</div><div class="mtbox"><b>'+esc(md(cur.date))+'</b>'+esc(cur.text)+'</div></div>':
+        '<div class="mtbox"><b>'+esc(md(cur.date))+'</b>'+esc(cur.text)+'</div><div class="note" style="margin-top:6px">30日後にもう一度聞いて、今日の答えと並べます。</div>')+
+      (old&&cur.ai?'<div class="mtbox ai"><b>AIが見た変化</b>'+esc(cur.ai)+'</div>':'')+
+      (L.length>2?'<div class="note" style="margin-top:6px">これまで'+L.length+'回答えています</div>':'')+'</div>';
+  }).join('');
+}
+var MT_FQ={'f-model':'「こんなふうになりたい」と思う人と、その理由','f-more':'「架電50件」と言われたら、何を足すか','f-issue':'今の仕事の課題と、乗り越えるためにしていること'};
+function mtRenderGrowth(){
+  var h=mtGrowthHtml(MT.fixed),el=$('#mt-growth');
+  el.hidden=!h;if(h)el.innerHTML='<div class="ph"><h2>成長の記録</h2><span class="note">同じ問いを30日ごとに聞きます</span></div>'+h;
+}
+function mtRenderHist(){
+  var H=MT.history||[],el=$('#mt-hist');el.hidden=!H.length;
+  if(H.length)el.innerHTML='<div class="ph"><h2>これまでの回答</h2><span class="note">上司にも共有されています</span></div><ul class="mthist">'+H.slice(0,40).map(function(x){return mtAnsHtml(x,false)}).join('')+'</ul>';
+}
+function mtRenderMgr(){
+  $('#mt-growth').hidden=true;$('#mt-hist').hidden=true;
+  var M=MT.members||[];
+  $('#mt-main').innerHTML='<div class="ph"><h2>チームのトレーニング</h2><span class="note">直近30日の回答</span></div>'+
+    (M.length?M.map(function(m){
+      return'<div class="mtq"><div class="ph" style="margin-bottom:4px"><b>'+esc(m.name)+'さん</b><span>'+mtStreakHtml(m.streak)+' <span class="chip">'+(m.doneToday?'今日 完了':'今日 まだ')+'</span> <span class="chip">累計'+esc(m.doneCount)+'レッスン</span></span></div>'+
+        mtGrowthHtml(m.fixed)+
+        (m.answers.length?'<ul class="mthist">'+m.answers.slice(0,30).map(function(x){return mtAnsHtml(x,true)}).join('')+'</ul>':'<div class="note">まだ回答がありません</div>')+'</div>';
+    }).join(''):'<div class="note">チームの方が登録されていません</div>');
+  $$('[data-mtc]',$('#mt-main')).forEach(function(b){b.onclick=function(){mtCommentOpen(b.dataset.mtc)}});
+}
+function mtCommentOpen(id){
+  var x=null;(MT.members||[]).forEach(function(m){m.answers.forEach(function(a){if(a.id===id)x=a})});if(!x)return;
+  var sh=$('#sheet');
+  sh.innerHTML='<h2>一言コメント</h2><div class="note">'+esc(x.q)+'</div><div class="mtbox">'+esc(x.text)+'</div>'+
+    '<textarea id="mtc-in" placeholder="本人に届く一言" style="margin-top:10px">'+esc(x.mgr||'')+'</textarea><div class="err" id="mtc-err"></div>'+
+    '<div class="row"><button class="btn s" id="mtc-cl">閉じる</button><button class="btn p" id="mtc-sv">保存する</button></div>';
+  openOv();
+  $('#mtc-cl').onclick=closeOv;
+  $('#mtc-sv').onclick=function(){
+    var t=$('#mtc-in').value.trim(),bt=$('#mtc-sv');bt.disabled=true;
+    call('mtComment',{id:id,text:t}).then(function(r){
+      bt.disabled=false;
+      if(!r||r.ok===false){$('#mtc-err').textContent=r&&r.message||'保存できませんでした';return}
+      x.mgr=r.mgr;x.mgrBy=r.mgrBy;closeOv();toast('コメントを保存しました');mtRenderMgr();
+    },function(e){bt.disabled=false;$('#mtc-err').textContent='保存できませんでした（'+(e&&e.message||e)+'）'});
+  };
+}
+
 /* ---------- マネージャー版（架電しない監督者） ---------- */
 function isMgr(){return!!(B&&B.role==='manager')}
 function applyRole(){
   var m=isMgr();
-  $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank','deals'].indexOf(b.dataset.v)<0});
+  $$('nav [data-v]').forEach(function(b){b.hidden=m&&['pet','rank','deals','mt'].indexOf(b.dataset.v)<0});
   ['#apo-fab'].forEach(function(id){var e=$(id);if(e)e.hidden=true});
   $('#mgr-panel').hidden=!m;
-  if(m){if(['pet','rank','deals'].indexOf(curView)<0)curView='deals';rMgr()}
+  if(m){if(['pet','rank','deals','mt'].indexOf(curView)<0)curView='deals';rMgr()}
 }
 function rMgr(){
   var g=B.mgr;if(!g)return;
