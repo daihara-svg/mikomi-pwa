@@ -70,6 +70,7 @@ h2{font-size:20px;margin:0;font-weight:800}
 .cd .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--blush);color:var(--pink-d);white-space:nowrap;font-weight:700}
+.doclk{display:inline-flex;align-items:center;gap:4px;margin:6px 8px 0 0;font-size:13px;font-weight:700;color:var(--pink-d);text-decoration:underline;min-height:32px}
 .chip.g{background:var(--mint);color:var(--mint-ink)}
 .chip.y{background:var(--amber-bg);color:var(--amber)}
 .chip.o{background:var(--pink);color:var(--on,#fff)}
@@ -853,7 +854,7 @@ function dCard(d){
     prods.map(function(x){return'<span class="chip" style="font-weight:500">'+esc(x)+'</span>'}).join('')+'</div>'+
     '<div class="nm">'+esc(d.name)+'</div>'+dTel(d)+digInfo(d)+'<div class="mm">'+esc(d.latest||'最新の連絡なし')+'</div>'+
     '<div class="ft"><b>'+esc(d.amount!=null?'提案額 '+yen(d.amount):(d.amountRaw?'提案額 '+d.amountRaw:'提案額 未定'))+'</b><span class="note">'+
-    (d.nextCall?'次回架電 '+md(d.nextCall):'次回アクション '+md(d.next))+'</span></div></div>';
+    (d.nextCall?'次回架電 '+md(d.nextCall):'次回アクション '+md(d.next))+'</span></div>'+(/運用|受注/.test(d.status||'')?docLink(d.name,'review'):/ヨミ/.test(d.status||'')?docLink(d.name,'deck'):'')+'</div>';
 }
 function empty(a,b){return'<div class="empty"><b>'+a+'</b>'+(b||'')+'</div>'}
 
@@ -983,6 +984,19 @@ function rDeals(){
 }
 var lastItems=[];
 function num(v){return v==null?'－':String(v)}
+/* 提案資料（商談レポートの提示資料）・振り返りシート（受注管理シート）のリンク。無ければカレンダー予定の添付から */
+function docKey(n){return String(n||'').normalize('NFKC').replace(/[\s　・･\-‐‑‒–—―−ーｰ]/g,'').toLowerCase().replace(/株式会社|有限会社|合同会社|一般社団法人|一般財団法人|社会福祉法人|医療法人|弁護士法人|学校法人|独立行政法人|\(株\)|\(有\)|㈱|㈲|様|御中/g,'')}
+var DOC_RE={deck:/提案/,review:/振り?返|運用|共有|進捗|キックオフ|KOM|MTG/i};
+function docUrl(name,kind){
+  var k=docKey(name);if(k.length<2)return'';
+  var m=(B.docs&&B.docs[kind])||{};
+  if(m[k])return m[k];
+  if(k.length>=3)for(var x in m){if(x.length>=3&&(x.indexOf(k)>=0||k.indexOf(x)>=0))return m[x]}
+  var cs=((B.cal&&B.cal.items)||[]).filter(function(c){return docKey(c.title).indexOf(k)>=0&&(c.files||[]).length}).sort(function(a,b){return String(b.start).localeCompare(a.start)});
+  for(var i=0;i<cs.length;i++){var f=cs[i].files.filter(function(f){return DOC_RE[kind].test(f.t)})[0];if(f)return f.u}
+  return'';
+}
+function docLink(name,kind){var u=docUrl(name,kind);return u?'<a class="doclk" href="'+esc(u)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 '+(kind==='deck'?'提案資料':'振り返りシート')+'</a>':''}
 function sCard(g,i){
   var d=dealOf(g),tel=d?dTel(d):'';
   var chips='<div class="chips">'+(g.member?'<span class="chip">'+esc(g.member)+'</span>':'');
@@ -1001,7 +1015,7 @@ function sCard(g,i){
     if(up)chips+='<span class="chip" style="font-weight:500">最終更新 '+esc(md2(up))+'</span>';
     body=g.rows.map(function(r){return'<div class="sl'+(r.status==='掲載終了'?' off':'')+'"><b>'+esc(r.media||'媒体')+'</b>'+(r.status?'<span class="chip '+(r.status==='掲載中'?'g':r.status==='掲載終了'?'':'y')+'" style="min-height:0;padding:1px 8px">'+esc(r.status)+'</span>':'')+'<span>'+esc(md2(r.start))+'〜'+esc(md2(r.end))+'</span><span class="ao">応募 <b>'+num(r.apply)+'</b>・内定 <b>'+num(r.offer)+'</b>・入社 <b>'+num(r.join)+'</b></span>'+opsBadges(r)+'</div>'}).join('');
   }
-  return'<div class="cd sc" role="button" tabindex="0" data-si="'+i+'">'+chips+'</div><div class="nm">'+esc(g.name)+'</div>'+tel+body+'</div>';
+  return'<div class="cd sc" role="button" tabindex="0" data-si="'+i+'">'+chips+'</div><div class="nm">'+esc(g.name)+'</div>'+tel+body+docLink(g.name,g.kind==='yomi'?'deck':'review')+'</div>';
 }
 
 
@@ -3195,6 +3209,7 @@ function start(r){
     return;
   }
   B=r;TODAY=r.today;T0=dt(TODAY);
+  call('getDocs').then(function(d){if(d&&d.ok!==false&&B){B.docs=d;try{rDeals()}catch(e){}}}).catch(function(){}); // 提案資料・振り返りシートのリンクは後から
   if(r.theme)applyTheme(r.theme);
   petFx=[];petViewStage=null;petStageSeen=B.goals&&B.goals.pet?+B.goals.pet.stage:null;
   if(B.goals&&B.goals.pet&&+B.goals.pet.ate>0)petFx.push({type:'feed',n:+B.goals.pet.ate,cause:''});
