@@ -199,6 +199,7 @@
     getCollection: function () { return { ok: true, collection: col }; },
     setTheme: function (k) { return { ok: true, theme: k }; },
     afterSave: function () { return { ok: true, goals: goals(0) }; },
+    lookupContact: function () { return { ok: true, phones: [{ tel: '03-0000-0000', src: 'SF' }], emails: [{ email: 'saiyo@example.co.jp', n: 6, last: null, subject: '' }], others: [], warn: null }; },
     // メンタルトレーニング（デモ：架空の回答。保存はしない）
     mtGet: function () {
       var t = new Date(), y = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);

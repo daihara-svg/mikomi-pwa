@@ -150,6 +150,9 @@ textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:2
 .mtmic button{border-radius:999px;padding:8px 14px;background:var(--blush);color:var(--pink-d);font-weight:800;min-height:44px}
 .mtmic button.rec{background:var(--red);color:#fff}
 .mthist{list-style:none;padding:0;margin:0}.mthist>li{border-top:1px solid var(--line);padding:12px 0}
+.ctb{background:var(--bg);border-radius:18px;padding:10px 12px;margin:8px 0;font-size:14px}
+.ctb .cl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.ctb .cl a{color:var(--ink);font-weight:700;text-decoration:none;word-break:break-all}
+.ctb .src{font-size:11px;color:var(--sub)}
 .err{color:var(--red);font-size:14px;font-weight:700;margin-top:10px;min-height:1em}
 .ov.show~.toast{display:none}
 .toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%) translateY(20px);background:#3d1730;box-shadow:0 8px 24px rgba(0,0,0,.25);color:#fff;border-radius:22px;width:max-content;padding:10px 10px 10px 20px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:94vw;font-size:14px}
@@ -1228,9 +1231,15 @@ function isDealMeeting(c){
   if(!c)return false;
   var t=String(c.title||'');
   var ext=(c.people||[]).filter(function(x){return x.ext&&!FREE_MAIL.test(x.email||'')&&!VENDOR_MAIL.test(x.email||'')}); // 媒体社（マイナビ・doda など）だけの打ち合わせは商談ではない
-  if(c.people&&!ext.length)return false; // 社外の人が個人アドレスだけ
   if(NOT_DEAL.test(t)&&!/様|御中/.test(t))return false;
-  var m=coOf(c);if(m.deal||m.yomi.length||m.ops.length)return true; // 商談・ヨミ・運用中の会社と社名が合う
+  var m=coOf(c),known=!!(m.deal||m.yomi.length||m.ops.length); // 商談・ヨミ・運用中の会社と社名が合う
+  var ppl=c.people||[];
+  if(ppl.length&&!ext.length){ // 社外の人が個人アドレス・媒体社だけ
+    var free=ppl.some(function(x){return x.ext&&FREE_MAIL.test(x.email||'')});
+    if(!(known&&free))return false; // 個人アドレスで参加する顧客（社名が合う会社）は商談として扱う
+  }
+  if(!ppl.length&&!known&&!/★|様|御中/.test(t))return false; // 顧客を招待していない予定は、社名が合うか ★・様・御中 があるときだけ
+  if(known)return true;
   return DEAL_WORD.test(t);
 }
 /* 予定・過去商談：社名で、過去商談管理・ヨミ・運用中とつなぐ */
@@ -1256,11 +1265,11 @@ function cCard(c,i){
 }
 function openCal(c){
   var m=coOf(c);
-  $('#sheet').innerHTML='<h3>'+esc(c.title)+'</h3><div class="note">'+esc(dtj(c.start))+(c.member?'　'+esc(c.member):'')+(c.domains&&c.domains.length?'　'+esc(c.domains.join('、')):'')+'</div>'+(m.deal?dTel(m.deal):'')+
+  $('#sheet').innerHTML='<h3>'+esc(c.title)+'</h3><div class="note">'+esc(dtj(c.start))+(c.member?'　'+esc(c.member):'')+(c.domains&&c.domains.length?'　'+esc(c.domains.join('、')):'')+'</div>'+(m.deal?dTel(m.deal):'')+'<div id="ctb"></div>'+
     (m.deal?'<div class="lbl">過去商談管理</div><dl class="info">'+[['ステータス',m.deal.status],['提案商品',m.deal.product],['提案金額',m.deal.amount!=null?yen(m.deal.amount):(m.deal.amountRaw||'')],['直近商談日',m.deal.lastMtg?md(m.deal.lastMtg):''],['最新の連絡',m.deal.latest]].filter(function(x){return x[1]}).map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>':'<div class="lbl">過去商談管理に同じ社名が見つかりません</div>')+
     (c.memo?'<div class="lbl">Gemini によるメモ（要約せず、メモの本文をそのまま表示）</div><div id="memo" class="memo">読み込み中…</div>':'')+
     '<div class="row">'+(m.deal?'<button class="btn s" id="od">次回架電日・ノーチャンス</button>':'')+'<button class="btn s" id="cm">✉ メールを作る</button><button class="btn p" id="cl">閉じる</button></div>';
-  openOv();$('#cl').onclick=closeOv;
+  openOv();ctMount(m.deal?m.deal.name:coShort(c.title),m.deal&&m.deal.customerId,c.domains);$('#cl').onclick=closeOv;
   $('#cm').onclick=function(){var fur=/振り?返り|振返|定例|レポート|報告/.test(c.title);closeOv();setTimeout(function(){openMail({kind:new Date(c.start).getTime()<Date.now()?(fur?'振り返り後のお礼メール':'商談後のお礼メール'):'その他',co:coShort(c.title),cal:c,title:''})},60)};
   if(m.deal)$('#od').onclick=function(){closeOv();setTimeout(function(){openD(dKey(m.deal))},50)};
   if(c.memo)call('getMemo',{id:c.memo.id}).then(function(r){
@@ -1329,12 +1338,12 @@ function openS(i){
   var d=dealOf(g);
   var rows=g.kind==='yomi'?g.rows.map(function(r){return[['フェーズ',r.phase],['ヨミ確度',r.rank],['提案媒体',r.media],['計上月',r.month],['粗利',r.gross!=null?yen(r.gross):''],['売上（見積額）',r.sales!=null?yen(r.sales):''],['ネクストアクション日（シートの回答日）',r.answer],['区分',r.kubun],['ネクストアクション',r.next],['備考',r.note]]})
     :g.rows.map(function(r){return[['媒体',r.media],['最終更新日',r.updated?md2(r.updated):''],['掲載ステータス',r.status],['掲載期間',md2(r.start)+'〜'+md2(r.end)],['応募数',num(r.apply)],['内定',num(r.offer)],['入社',num(r.join)],['チケット残',r.ticket],['サポート担当',r.support],['次回振り返り',r.review],['備考',r.note]]});
-  $('#sheet').innerHTML='<h3>'+esc(g.name)+'</h3>'+(g.member?'<div class="note">'+esc(g.member)+'</div>':'')+(d?dTel(d):'')+
+  $('#sheet').innerHTML='<h3>'+esc(g.name)+'</h3>'+(g.member?'<div class="note">'+esc(g.member)+'</div>':'')+(d?dTel(d):'')+'<div id="ctb"></div>'+
     '<div class="lbl">'+(g.kind==='yomi'?'ヨミシートの内容（表示のみ）':'受注管理シートの内容（表示のみ）')+'</div>'+
     rows.map(function(info){return'<dl class="info">'+info.filter(function(x){return x[1]}).map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>'}).join('<hr style="border:0;border-top:1px dashed var(--line);margin:8px 0">')+
     '<div class="lbl" style="margin-top:14px">シートを直す（'+(g.kind==='yomi'?'ヨミシート':'受注管理シート')+'に書き込みます）</div>'+editRows(g)+'<div class="err" id="serr"></div>'+
     '<div class="row">'+(d?'<button class="btn s" id="od">次回架電日</button>':'')+'<button class="btn s" id="cl">閉じる</button><button class="btn p" id="ss">シートに保存する</button></div>';
-  openOv();
+  openOv();ctMount(g.name,d&&d.customerId,null);
   $('#cl').onclick=closeOv;
   $('#ss').onclick=function(){saveRows(g,$('#ss'))};
   if(d)$('#od').onclick=function(){closeOv();setTimeout(function(){openD(dKey(d))},50)};
@@ -1496,7 +1505,7 @@ function openD(row){
   ].filter(function(x){return x[1]});
   $('#sheet').innerHTML=
     '<div class="chips">'+(d.status?'<span class="chip">'+esc(d.status)+'</span>':'')+'</div>'+
-    '<h3>'+esc(d.name)+'</h3>'+(d.customerId?'<div class="note">'+esc(d.customerId)+'</div>':'')+dTel(d)+
+    '<h3>'+esc(d.name)+'</h3>'+(d.customerId?'<div class="note">'+esc(d.customerId)+'</div>':'')+dTel(d)+'<div id="ctb"></div>'+
     '<div class="lbl">商談の情報（毎週日曜に自動更新・表示のみ）</div>'+
     '<dl class="info">'+info.map(function(x){return'<dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd>'}).join('')+'</dl>'+
     '<div class="lbl">次回架電日</div><div class="qd">'+[['明日',1],['1週間後',7],['2週間後',14],['1か月後',30]].map(function(x){return'<button data-n="'+x[1]+'">'+x[0]+'</button>'}).join('')+
@@ -1504,7 +1513,7 @@ function openD(row){
     '<label class="tog"><input type="checkbox" id="nc"><span>ノーチャンスにする（商談一覧から外し、バックアップへ移す）</span></label>'+
     '<div class="err" id="derr"></div>'+
     '<div class="row"><button class="btn s" id="cl">閉じる</button><button class="btn p" id="sv">保存する</button></div>';
-  openOv();
+  openOv();ctMount(d.name,d.customerId,null);
   $$('#sheet [data-n]').forEach(function(b){b.onclick=function(){$('#dn').value=addB(+b.dataset.n);$$('#sheet [data-n]').forEach(function(x){x.classList.toggle('on',x===b)})}});
   $('#cl').onclick=closeOv;
   $('#sv').onclick=function(){
@@ -2136,7 +2145,7 @@ function rRank(){
   else if(rkMode==='アポ')$('#pr-body').innerHTML=rankRows(rankBy(pms,'apoCum','cum'),'apoCum','_r',function(m){return'架電 '+esc(m.cum||0)+'件・今日のアポ '+esc(m.apo||0)+'件'});
   else $('#pr-body').innerHTML=rankRows(pms,'cum','cumRank',function(m){return'今日 '+esc(m.calls||0)+'件'});
   // 今日
-  if(r.error||!ms.length)$('#rk-body').innerHTML=empty('集計前です','今日のZoomの架電数がまだ集計されていません。30分ごとに更新されます');
+  if((r.zoomError!==undefined?r.zoomError:r.error)||!ms.length)$('#rk-body').innerHTML=empty('集計前です','今日のZoomの架電数がまだ集計されていません。30分ごとに更新されます');
   else if(rkMode==='アポ')$('#rk-body').innerHTML=rankRows(rankBy(ms,'apo','calls'),'apo','_r',function(m){return'架電 '+esc(m.calls||0)+'件'});
   else $('#rk-body').innerHTML=rankRows(ms,'calls','rank',function(m){return'アポ '+esc(m.apo||0)+'件'});
   // チーム戦（期間／今日）
@@ -2190,8 +2199,7 @@ function wanderSeed(name,i,n,W,H){
 var EMOTES=['びっくり','ウインク','てれ','うっとり','ドヤ','むっ'];
 var EMO_ICON={'びっくり':'！','ウインク':'★','てれ':'♡','うっとり':'♡','ドヤ':'✦','むっ':'💢'};
 function wanderStart(){
-  var gen=++wanderGen,stg=$('#pets-stage');if(!stg)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var gen=++wanderGen,stg=$('#pets-stage');if(!stg)return; // アニメーション控えめ設定でもペットは歩かせる（担当者の指示）
   $$('#pets-stage .walker.wd').forEach(function(w,j){if(w.classList.contains('still'))return;setTimeout(function(){wanderStep(w,gen)},400+j*350+Math.random()*1200)});
 }
 function wanderStep(w,gen){
@@ -2925,12 +2933,32 @@ function lifeSit(host,ws){
 function lifeStart(){clearInterval(LIFE_T);LIFE_T=setInterval(lifeTick,5000)}
 lifeStart();
 
+
+/* ---------- 連絡先（電話・メール）をすぐ調べる：電話は鬼ツールのSF全企業とメール署名、メールは alliance のやり取りから ---------- */
+var CT_MEM={};
+function ctMount(name,id,domains){
+  var el=$('#ctb');if(!el||!name)return;
+  var key=name+'|'+(id||'');
+  var draw=function(r){
+    if(!$('#ctb')||$('#ctb')!==el)return;
+    if(!r||r.ok===false){el.innerHTML='<div class="ctb"><span class="note">'+esc(r&&r.message||'連絡先を調べられませんでした')+'</span></div>';return}
+    var P=r.phones||[],E=r.emails||[],O=r.others||[];
+    el.innerHTML='<div class="ctb"><div class="lbl" style="margin:0 0 4px">電話・メール</div>'+
+      (P.length?P.map(function(p){return'<div class="cl"><a href="tel:'+esc(p.tel.replace(/[^\d+]/g,''))+'">📞 '+esc(p.tel)+'</a><button type="button" class="cpy" data-copytel="'+esc(p.tel)+'">コピー</button><span class="src">'+esc(p.src)+'</span></div>'}).join(''):'<div class="note">電話番号は見つかりませんでした</div>')+
+      (E.length?E.map(function(e){return'<div class="cl"><a href="mailto:'+esc(e.email)+'">✉ '+esc(e.email)+'</a><button type="button" class="cpy" data-copytel="'+esc(e.email)+'">コピー</button><span class="src">'+(e.last?'最終 '+esc(md(e.last))+'・':'')+esc(e.n)+'通</span></div>'}).join(''):'<div class="note">alliance のメールにアドレスは見つかりませんでした</div>')+
+      (O.length?'<details style="margin-top:4px"><summary class="note">ほかの候補（別のドメイン）</summary>'+O.map(function(e){return'<div class="cl"><a href="mailto:'+esc(e.email)+'">'+esc(e.email)+'</a><button type="button" class="cpy" data-copytel="'+esc(e.email)+'">コピー</button><span class="src">'+(e.subject?esc(e.subject):'')+'</span></div>'}).join('')+'</details>':'')+
+      (r.warn?'<div class="note">'+esc(r.warn)+'</div>':'')+'</div>';
+  };
+  if(CT_MEM[key]){draw(CT_MEM[key]);return}
+  el.innerHTML='<div class="ctb"><span class="note">電話・メールを調べています…</span></div>';
+  call('lookupContact',{name:name,customerId:id||'',domains:domains||[]}).then(function(r){if(r&&r.ok!==false)CT_MEM[key]=r;draw(r)},function(e){draw({ok:false,message:'連絡先を調べられませんでした（'+(e&&e.message||e)+'）'})});
+}
 /* ---------- メンタルトレーニング（毎日5問。記述か音声。回答は上司にも共有） ---------- */
 var MT=null,MTS=null,MTL=false; // MT=mtGet の返り値、MTS=進行中のレッスン {step,phase,ans}
 var MT_SR=window.SpeechRecognition||window.webkitSpeechRecognition,mtRec=null;
 function mtKey(){return MT&&MT.plan?'mt-draft:'+MT.today+':'+MT.plan.lessonId:''}
 function mtSaveDraft(){try{if(MTS&&mtKey())localStorage.setItem(mtKey(),JSON.stringify(MTS))}catch(e){}}
-function mtOpen(){if(!MTL)mtLoad();else mtRender()}
+function mtOpen(){var t=new Date(),y=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);if(!MTL||(MT&&MT.today!==y&&!MTS))mtLoad();else mtRender()}
 function mtLoad(){
   MTL=true;$('#mt-main').innerHTML='<div class="note">読み込み中…</div>';
   call('mtGet').then(function(r){
@@ -2960,6 +2988,7 @@ function mtRenderMain(){
   var head='<div class="ph"><h2>'+esc(p.title)+'</h2><span class="note">'+(i+1)+' / '+p.qs.length+'</span></div>'+dots;
   var box='<div class="mtq"><span class="chip">'+esc(q.kind)+'</span>'+(q.teach?'<div class="mtteach" style="margin-top:8px">'+esc(q.teach)+'</div>':'')+'<div class="mtqq">'+esc(q.q)+'</div></div>';
   if(MTS.phase==='ask'){
+    MTS.ans[i]=a;
     el.innerHTML=head+box+'<textarea id="mt-in" placeholder="ここに書くか、マイクで話してください">'+esc(a.text)+'</textarea>'+
       '<div class="mtmic">'+(MT_SR?'<button type="button" id="mt-mic">🎤 話して答える</button>':'<span class="note">スマホのキーボードのマイクでも音声入力できます</span>')+'<span class="note">※回答は上司にも共有されます</span></div>'+
       '<div class="err" id="mt-err"></div><div class="row">'+(i>0?'<button class="btn s" id="mt-back">戻る</button>':'<button class="btn s" id="mt-quit">やめる</button>')+'<button class="btn p" id="mt-ok">答える</button></div>';
