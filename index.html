@@ -2966,8 +2966,28 @@ function ctMount(name,id,domains){
       (r.warn?'<div class="note">'+esc(r.warn)+'</div>':'')+'</div>';
   };
   if(CT_MEM[key]){draw(CT_MEM[key]);return}
-  el.innerHTML='<div class="ctb"><span class="note">電話・メールを調べています…</span></div>';
+  var dd=(B.deals||[]).filter(function(d){return d.name===name&&d.tel})[0];
+  el.innerHTML='<div class="ctb">'+(dd?'<div class="cl"><a href="tel:'+esc(String(dd.tel).replace(/[^\d+]/g,''))+'">📞 '+esc(dd.tel)+'</a><button type="button" class="cpy" data-copytel="'+esc(dd.tel)+'">コピー</button></div>':'')+'<span class="note">'+(dd?'メールを調べています…':'電話・メールを調べています…')+'</span></div>';
   call('lookupContact',{name:name,customerId:id||'',domains:domains||[]}).then(function(r){if(r&&r.ok!==false)CT_MEM[key]=r;draw(r)},function(e){draw({ok:false,message:'連絡先を調べられませんでした（'+(e&&e.message||e)+'）'})});
+}
+/* 先読み：起動後に、ヨミ・運用中・動いている商談の会社の電話・メールを裏でまとめて調べておく（開いたときにすぐ出す） */
+function ctPrefetch(){
+  if(!B||ctPrefetch.on)return;ctPrefetch.on=1;
+  var seen={},list=[],add=function(name,id){name=String(name||'').trim();id=String(id||'').trim();var k=name+'|'+id;if(!name||seen[k]||CT_MEM[k])return;seen[k]=1;list.push({name:name,customerId:id})};
+  grpRows((B.yomi&&B.yomi.items)||[]).concat(grpRows((B.ops&&B.ops.items)||[])).forEach(function(g){var d=dealOf(g);add(g.name,d&&d.customerId)});
+  (B.deals||[]).filter(function(d){return/ヨミ|運用|受注|掘り起こし/.test(d.status||'')}).forEach(function(d){add(d.name,d.customerId)});
+  list=list.slice(0,120);
+  var step=function(){
+    if(!list.length)return;
+    var chunk=list.splice(0,6);
+    call('lookupContacts',{list:chunk}).then(function(r){
+      var it=(r&&r.items)||{};Object.keys(it).forEach(function(k){if(it[k]&&it[k].ok!==false)CT_MEM[k]=it[k]});
+      chunk.forEach(function(x){if(!CT_MEM[x.name+'|'+x.customerId])list.push(x)}); // 時間切れの分は後ろへ
+      if(chunk.every(function(x){return!CT_MEM[x.name+'|'+x.customerId]}))return; // 進まなければやめる
+      setTimeout(step,300);
+    }).catch(function(){});
+  };
+  step();
 }
 /* ---------- メンタルトレーニング（毎日5問。記述か音声。回答は上司にも共有） ---------- */
 var MT=null,MTS=null,MTL=false; // MT=mtGet の返り値、MTS=進行中のレッスン {step,phase,ans}
@@ -3210,6 +3230,7 @@ function start(r){
   }
   B=r;TODAY=r.today;T0=dt(TODAY);
   call('getDocs').then(function(d){if(d&&d.ok!==false&&B){B.docs=d;try{rDeals()}catch(e){}}}).catch(function(){}); // 提案資料・振り返りシートのリンクは後から
+  setTimeout(ctPrefetch,1500); // 電話・メールの先読み
   if(r.theme)applyTheme(r.theme);
   petFx=[];petViewStage=null;petStageSeen=B.goals&&B.goals.pet?+B.goals.pet.stage:null;
   if(B.goals&&B.goals.pet&&+B.goals.pet.ate>0)petFx.push({type:'feed',n:+B.goals.pet.ate,cause:''});

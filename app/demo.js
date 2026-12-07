@@ -225,6 +225,7 @@
       else if (r.op === 'delete') st.manual = st.manual.filter(function (x) { return x.id !== t.id; });
       return { ok: true, tasks: JSON.parse(JSON.stringify(st)) };
     },
+    lookupContacts: function () { return { ok: true, items: {}, rest: 0 }; },
     getDocs: function () { var deck = {}, review = {}; deck['みなみ精工'] = 'https://docs.google.com/presentation/'; review[String(D[0].name).replace('株式会社', '')] = 'https://docs.google.com/spreadsheets/'; return { ok: true, deck: deck, review: review, errors: [] }; },
     updateYomi: function (r) { return { ok: true, written: Object.keys(r.fields || {}).length }; },
     updateOps: function (r) { return { ok: true, written: Object.keys(r.fields || {}).length }; },
