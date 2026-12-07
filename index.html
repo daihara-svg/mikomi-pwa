@@ -1227,24 +1227,26 @@ var FREE_MAIL=/@(gmail\.com|googlemail\.com|yahoo\.co\.jp|yahoo\.com|icloud\.com
 var VENDOR_MAIL=/@([\w.-]*\.)?(mynavi|persol|en-japan|bizreach|indeed|openwork|vorkers|careerdesign|type|recruit|herp|wantedly|jobmedley|airwork)\./i;
 var NOT_DEAL=/ロープレ|研修|勉強会|大学|部会|朝会|夕会|全体会|共有会|社内|1on1|１on１|評価|懇親|飲み会|忘年会|新年会|ビューティー|面接|説明会|内定者|オンボーディング|採用面談|ランチ/;
 var DEAL_WORD=/様|御中|商談|打ち?合わ?せ|打合せ|お打合せ|ご提案|提案|振り?返り|振返|キックオフ|ヒアリング|お見積|見積|定例|MTG|ミーティング|ご相談|初回|訪問/;
+/* 商談の判定（2026-12-07 担当者の指示）：件名に ★・様・御中・MTG・商談・初訪・再訪・振り返り・法人格・既存の社名があるか、Gemini メモが作られていれば商談。
+   ただし社内の人だけ招待した予定（部会など）は ★・様・御中・社名があるときだけ。媒体社だけの打ち合わせは商談にしない */
+var DEAL_TITLE=/★|様|御中|MTG|ミーティング|商談|初訪|再訪|振り?返り|振返/i,CORP_WORD=/株式会社|有限会社|合同会社|\(株\)|（株）|㈱|法人/;
 function isDealMeeting(c){
   if(!c)return false;
   var t=String(c.title||'');
-  var ext=(c.people||[]).filter(function(x){return x.ext&&!FREE_MAIL.test(x.email||'')&&!VENDOR_MAIL.test(x.email||'')}); // 媒体社（マイナビ・doda など）だけの打ち合わせは商談ではない
+  var ppl=c.people||[],ext=ppl.filter(function(x){return x.ext&&!FREE_MAIL.test(x.email||'')&&!VENDOR_MAIL.test(x.email||'')});
+  var vendorOnly=ppl.some(function(x){return x.ext&&VENDOR_MAIL.test(x.email||'')})&&!ppl.some(function(x){return x.ext&&!VENDOR_MAIL.test(x.email||'')});
+  var internalOnly=ppl.length&&!ppl.some(function(x){return x.ext});
   if(NOT_DEAL.test(t)&&!/様|御中/.test(t))return false;
-  var m=coOf(c),known=!!(m.deal||m.yomi.length||m.ops.length); // 商談・ヨミ・運用中の会社と社名が合う
-  var ppl=c.people||[];
-  if(ppl.length&&!ext.length){ // 社外の人が個人アドレス・媒体社だけ
-    var free=ppl.some(function(x){return x.ext&&FREE_MAIL.test(x.email||'')});
-    if(!(known&&free))return false; // 個人アドレスで参加する顧客（社名が合う会社）は商談として扱う
-  }
-  if(!ppl.length&&!known&&!/★|様|御中/.test(t))return false; // 顧客を招待していない予定は、社名が合うか ★・様・御中 があるときだけ
-  if(known)return true;
-  return DEAL_WORD.test(t);
+  var m=coOf(c),known=!!(m.deal||m.yomi.length||m.ops.length);
+  var strong=known||/★|様|御中/.test(t)||CORP_WORD.test(t);
+  if(vendorOnly&&!strong)return false; // 媒体社（マイナビ・doda など）だけの打ち合わせ
+  if(internalOnly)return strong;      // 社内の人だけ（部会・社内MTG）
+  if(strong||c.memo||DEAL_TITLE.test(t))return true; // Gemini メモが作られた会議も商談
+  return ext.length>0&&DEAL_WORD.test(t);
 }
 /* 予定・過去商談：社名で、過去商談管理・ヨミ・運用中とつなぐ */
 function coOf(c){
-  var t=c.nkey||'',hit=function(k){return k&&k.length>=2&&t.indexOf(k)>=0};
+  var t=c.nkey||'',hit=function(k){k=String(k||'').replace(/株式会社|有限会社|合同会社|一般社団法人|社会福祉法人|医療法人|弁護士法人|\(株\)|\(有\)|㈱|㈲/g,'');return k.length>=2&&t.indexOf(k)>=0};
   var deal=(B.deals||[]).filter(function(d){return hit(d.nkey)&&(!c.owner||!d.owner||d.owner===c.owner)})[0]||null;
   var yomi=((B.yomi&&B.yomi.items)||[]).filter(function(x){return hit(x.nkey)});
   var ops=((B.ops&&B.ops.items)||[]).filter(function(x){return hit(x.nkey)});
