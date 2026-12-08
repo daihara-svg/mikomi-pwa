@@ -1053,12 +1053,12 @@ function stepId(tid,txt){var h=5381,k=tid+'|'+txt;for(var i=0;i<k.length;i++)h=(
 var _stepsT=0;function stepsRerender(){clearTimeout(_stepsT);_stepsT=setTimeout(function(){if($('#task-add'))rDeals()},300)}
 function stepsHtml(t){
   var c=t.cal;if(!c||!c.memo)return null;
-  var st=MEMO_CACHE[c.memo.id];if(st==='loading'||!st)return'<div class="tksteps"><div class="tkst-h">次のステップ（Geminiメモを読み込み中…）</div></div>';
-  var steps=memoSteps(c);if(!steps)return'<div class="tksteps"><div class="tkst-h">Geminiメモを開けませんでした</div></div>';
-  if(!steps.length)return'<div class="tksteps"><div class="tkst-h">Geminiメモに「次のステップ」はありません</div></div>';
+  var steps=memoSteps(c);if(!steps||!steps.length)return'';
+  if(futureEvents(t.co).length)steps=steps.filter(function(x){return!(/次回|MTG|ミーティング|打ち?合わ?せ|面談|商談|日程|アポ/i.test(x)&&/設定|調整|設ける|セット|打診|予約|確定/.test(x))}); // 予定に入った次回MTGなどは出さない
+  if(!steps.length)return'';
   var done=(B.tasks&&B.tasks.done)||{},n=0;
   var rows=steps.map(function(x){var id=stepId(t.id,x),ok=!!done[id];if(ok)n++;return'<label class="tkst'+(ok?' ok':'')+'"><input type="checkbox" data-tstep="'+esc(id)+'"'+(ok?' checked':'')+'><span>'+esc(x)+'</span></label>'}).join('');
-  return'<div class="tksteps"><div class="tkst-h">次のステップ '+n+'/'+steps.length+'</div>'+rows+'</div>';
+  return'<div class="tksteps"><div class="tkst-h">やること '+n+'/'+steps.length+'</div>'+rows+'</div>';
 }
 function memoNext(c){
   var r=c&&c.memo&&MEMO_CACHE[c.memo.id];if(!r||!r.sections)return'';
@@ -1156,22 +1156,27 @@ function nextBiz(ymd){var d=new Date(ymd+'T00:00:00');do{d.setDate(d.getDate()+1
 function ymdLocal(iso){var d=new Date(iso);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function coShort(title){return String(title||'').replace(/【[^】]*】/g,'').replace(/(様|御中).*$/,'$1').trim()||title}
 /* 自動：①社外予定のあと→お礼メール（14日以内）②ヨミのネクストアクションに「見積」→見積送付 */
+/* カレンダーにこれから先の予定が入っている会社（その予定はリマインドしない。2026-12-08 担当者の指示） */
+var MTG_WORD=/商談|MTG|ミーティング|打ち?合わ?せ|訪問|面談|提案|定例|説明会?|日程|アポ|会議|振り?返り/i;
+function futureEvents(co){var k=mailNk(co);if(!k||k.length<2)return[];var now=Date.now(),me=B.me;
+  return((B.cal&&B.cal.items)||[]).filter(function(c){return(!me||!c.owner||c.owner===me)&&new Date(c.start).getTime()>now&&((c.nkey||'').indexOf(k)>=0||mailNk(c.title).indexOf(k)>=0)})}
 function autoTasks(){
   var st=B.tasks||{done:{}},done=st.done||{},out=[],me=B.me,lim=addB(-14),now=Date.now();
   ((B.cal&&B.cal.items)||[]).forEach(function(c){
     if(c.owner&&me&&c.owner!==me)return;
-    if(!isDealMeeting(c))return;
+    if(!isDealMeeting(c)&&!c.memo)return; // Geminiメモがある会議は件名に関係なく対象（2026-12-08）
     var t=new Date(c.end||c.start).getTime();if(t>now)return;
     var day=ymdLocal(c.start);if(day<lim)return;
     var furi=/振り?返り|振返|定例|レポート|報告/.test(c.title);
     var id='cal:'+(c.id||c.start)+':thanks';
-    out.push({id:id,auto:true,kind:furi?'振り返り後のお礼メール':'商談後のお礼メール',title:(furi?'振り返り後のお礼メール':'商談後のお礼メール'),co:coShort(c.title),due:nextBiz(day),src:dtj(c.start)+'の予定から',memo:c.memo?'Geminiメモの「次のステップ」も確認':'',cal:c,done:!!done[id]});
+    out.push({id:id,auto:true,kind:furi?'振り返り後のお礼メール':'商談後のお礼メール',title:(furi?'振り返り後のお礼メール':'商談後のお礼メール'),co:coShort(c.title),due:nextBiz(day),src:dtj(c.start)+'の予定から',memo:'',cal:c,done:!!done[id]});
   });
   var seenY={};
   ((B.yomi&&B.yomi.items)||[]).slice().sort(function(a,b){return(b.next?1:0)-(a.next?1:0)}).forEach(function(r){
     if(r.owner&&me&&r.owner!==me)return;
     var due=ymdOf(r.answer);if(!r.next&&!due)return;
     var k=(r.nkey||r.name)+'|'+due;if(seenY[k])return;seenY[k]=1; // 同じ会社・同じアクションは1つに
+    var fe=futureEvents(r.name);if(fe.length&&(!r.next||MTG_WORD.test(r.next)||fe.some(function(c){return ymdLocal(c.start)===due})))return; // 予定に入っているNAは出さない
     var q=/見積/.test(r.next||''),id='yomi:'+r.tab+':'+r.row+':next';
     out.push({id:id,auto:true,kind:q?'見積送付':'ネクストアクション',title:r.next||'ネクストアクション（内容未記入）',co:r.name,due:due||TODAY,src:'ヨミシート（'+(r.phase||'')+(r.rank?'・'+r.rank+'ヨミ':'')+'）',memo:(r.media||'')+(r.gross!=null?' 粗利 '+yen(r.gross):''),done:!!done[id]});
   });
