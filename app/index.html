@@ -573,7 +573,8 @@ body[data-view="rank"] #apo-fab{display:none}
 .pets .ftag.me b{background:var(--pink);color:var(--on,#fff)}
 .pets .ftag.feed b{background:#ffc443;color:#3d1730}
 .tkbtn{display:flex;gap:8px;align-items:center;margin-top:8px}
-.tksteps{margin-top:8px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #d6e9f5}.tkst-h{font-size:12px;font-weight:700;color:#3a6b8a;margin-bottom:4px}.tkst{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;padding:4px 0;font-size:13px;line-height:1.5;cursor:pointer}.tkst input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--pink)}.tkst.ok span{color:#8a9aa8;text-decoration:line-through}.btn.sm{min-height:36px;padding:6px 14px;font-size:13px}
+.clr{padding:10px 0;border-top:1px solid #e3eef6}.clr:first-child{border-top:0;padding-top:0}.clr-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px}.clr-h b{font-size:18px;color:var(--pink)}.clr-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.clr-s span{font-size:12px;padding:4px 10px;border-radius:999px;background:#eef4f9;color:#7b8b99}.clr-s span.ok{background:var(--pink);color:#fff;font-weight:700}.clr-s span.nx{background:#fff;border:1.5px dashed var(--pink);color:var(--pink);font-weight:700}
+.tksteps{margin-top:8px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #d6e9f5}.tkst-h{font-size:12px;font-weight:700;color:#3a6b8a;margin-bottom:4px}.tkst{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;padding:4px 0;font-size:13px;line-height:1.5;cursor:pointer}.tkst input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--pink)}.tkst-who{font-size:12px;font-weight:700;color:#3a6b8a;margin:8px 0 2px;padding-left:2px}.tkst.ok span{color:#8a9aa8;text-decoration:line-through}.btn.sm{min-height:36px;padding:6px 14px;font-size:13px}
 #m-bo{font:inherit;font-size:14px;line-height:1.7;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical}
 .mkgen{display:flex;gap:8px;justify-content:center;padding:28px 0 8px}.mkgen span{width:12px;height:12px;border-radius:50%;background:var(--pink);animation:mkg .9s ease-in-out infinite}
 .mkgen span:nth-child(2){animation-delay:.15s}.mkgen span:nth-child(3){animation-delay:.3s}
@@ -673,6 +674,10 @@ body[data-view="rank"] #apo-fab{display:none}
       <div class="ph"><h2>コレクション（図鑑）</h2><span class="note">タップで説明</span></div>
       <div class="seg" id="zk-seg" style="margin-bottom:12px"></div>
       <div id="zk-body"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>クリアチェッカー</h2><span class="note" id="clr-note">入社してからの記録</span></div>
+      <div id="clr-body"></div>
     </div>
   </section>
 
@@ -1040,24 +1045,31 @@ function mailPrefetch(list){(list||[]).forEach(function(t){var c=mailMeeting(t);
 /* Geminiメモの「次のステップ」を1行1項目のチェックにする（2026-12-08 担当者の依頼）。完了はタスクと同じ done に 'st:'+ハッシュで保存 */
 function memoSteps(c){
   var r=c&&c.memo&&MEMO_CACHE[c.memo.id];if(!r||!r.sections)return null;
-  // メモには「次のステップ」がクイックメモと完全なメモの2回出る。クイックメモ側は後ろに案内文が続くので、[担当者] で始まる行を優先し、重複は1つに
+  // 「次のステップ」はクイックメモと完全なメモの2回出る。担当者名だけの行は見出し（後ろの項目の担当）として扱い、項目は「担当：内容」にする。重複は1つに
   var secs=r.sections.filter(function(x){return/次のステップ|next steps/i.test(x.head)});if(!secs.length)return[];
   var clean=function(l){return l.trim().replace(/^[・\-*•☐□■◻︎]\s*/,'').replace(/^\[\s?\]\s*/,'').replace(/\\\[/g,'[').replace(/\\\]/g,']').trim()};
-  var all=[];secs.forEach(function(x){x.text.split(/\n/).forEach(function(l){l=clean(l);if(l.length>1&&all.indexOf(l)<0)all.push(l)})});
-  var tagged=all.filter(function(l){return/^\[[^\]]+\]/.test(l)});
-  if(tagged.length)return tagged;
-  var last=secs[secs.length-1].text.split(/\n/).map(clean).filter(function(l){return l.length>1});
-  return last.filter(function(l,i){return last.indexOf(l)===i});
+  var isName=function(l){return/^[^\s:：、。,.!?！？()（）「」\[\]]{2,8}$/.test(l)&&!/する|した|ます|送る|確認|作成|設定|共有|検討|連絡|調整|提出|準備|送付|依頼|手配|対応|返信|案内|見積|資料|予約|登録|更新|修正/.test(l)};
+  var junk=/さらに見る|メモ全体|ヒント:|サイドバー|Gemini が生成|正確性をご確認|アンケート|完全なメモ|招待済み|添付ファイル|会議の記録/;
+  var all=[];
+  secs.forEach(function(x){var who='';x.text.split(/\n/).forEach(function(l){
+    l=clean(l);if(l.length<2||junk.test(l))return;
+    var m=l.match(/^\[([^\]]+)\]\s*(.+)$/);if(m){who=m[1];l=m[2]}
+    else if(isName(l)){who=l;return}
+    if(!all.some(function(y){return y.who===who&&y.text===l}))all.push({who:who,text:l});
+  })});
+  return all;
 }
 function stepId(tid,txt){var h=5381,k=tid+'|'+txt;for(var i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))|0;return'st:'+(h>>>0).toString(36)}
 var _stepsT=0;function stepsRerender(){clearTimeout(_stepsT);_stepsT=setTimeout(function(){if($('#task-add'))rDeals()},300)}
 function stepsHtml(t){
   var c=t.cal;if(!c||!c.memo)return null;
   var steps=memoSteps(c);if(!steps||!steps.length)return'';
-  if(futureEvents(t.co).length)steps=steps.filter(function(x){return!(/次回|MTG|ミーティング|打ち?合わ?せ|面談|商談|日程|アポ/i.test(x)&&/設定|調整|設ける|セット|打診|予約|確定/.test(x))}); // 予定に入った次回MTGなどは出さない
+  if(futureEvents(t.co).length)steps=steps.filter(function(y){var x=y.text;return!(/次回|MTG|ミーティング|打ち?合わ?せ|面談|商談|日程|アポ/i.test(x)&&/設定|調整|設ける|セット|打診|予約|確定/.test(x))}); // 予定に入った次回MTGなどは出さない
   if(!steps.length)return'';
   var done=(B.tasks&&B.tasks.done)||{},n=0;
-  var rows=steps.map(function(x){var id=stepId(t.id,x),ok=!!done[id];if(ok)n++;return'<label class="tkst'+(ok?' ok':'')+'"><input type="checkbox" data-tstep="'+esc(id)+'"'+(ok?' checked':'')+'><span>'+esc(x)+'</span></label>'}).join('');
+  var prev=null,rows=steps.map(function(x){var id=stepId(t.id,(x.who?x.who+'：':'')+x.text),ok=!!done[id];if(ok)n++;
+    var h=x.who&&x.who!==prev?'<div class="tkst-who">'+esc(x.who)+'</div>':'';prev=x.who; // 担当者名は見出し（チェックなし）
+    return h+'<label class="tkst'+(ok?' ok':'')+'"><input type="checkbox" data-tstep="'+esc(id)+'"'+(ok?' checked':'')+'><span>'+esc(x.text)+'</span></label>'}).join('');
   return'<div class="tksteps"><div class="tkst-h">やること '+n+'/'+steps.length+'</div>'+rows+'</div>';
 }
 function memoNext(c){
@@ -1164,22 +1176,14 @@ function autoTasks(){
   var st=B.tasks||{done:{}},done=st.done||{},out=[],me=B.me,lim=addB(-14),now=Date.now();
   ((B.cal&&B.cal.items)||[]).forEach(function(c){
     if(c.owner&&me&&c.owner!==me)return;
-    if(!isDealMeeting(c)&&!c.memo)return; // Geminiメモがある会議は件名に関係なく対象（2026-12-08）
+    if(!isDealMeeting(c)&&!(c.memo&&!NOT_DEAL.test(String(c.title||''))))return; // お客様とのMTGのみ。Geminiメモがある会議は社内向けの件名でなければ対象（2026-12-08）
     var t=new Date(c.end||c.start).getTime();if(t>now)return;
     var day=ymdLocal(c.start);if(day<lim)return;
     var furi=/振り?返り|振返|定例|レポート|報告/.test(c.title);
     var id='cal:'+(c.id||c.start)+':thanks';
     out.push({id:id,auto:true,kind:furi?'振り返り後のお礼メール':'商談後のお礼メール',title:(furi?'振り返り後のお礼メール':'商談後のお礼メール'),co:coShort(c.title),due:nextBiz(day),src:dtj(c.start)+'の予定から',memo:'',cal:c,done:!!done[id]});
   });
-  var seenY={};
-  ((B.yomi&&B.yomi.items)||[]).slice().sort(function(a,b){return(b.next?1:0)-(a.next?1:0)}).forEach(function(r){
-    if(r.owner&&me&&r.owner!==me)return;
-    var due=ymdOf(r.answer);if(!r.next&&!due)return;
-    var k=(r.nkey||r.name)+'|'+due;if(seenY[k])return;seenY[k]=1; // 同じ会社・同じアクションは1つに
-    var fe=futureEvents(r.name);if(fe.length&&(!r.next||MTG_WORD.test(r.next)||fe.some(function(c){return ymdLocal(c.start)===due})))return; // 予定に入っているNAは出さない
-    var q=/見積/.test(r.next||''),id='yomi:'+r.tab+':'+r.row+':next';
-    out.push({id:id,auto:true,kind:q?'見積送付':'ネクストアクション',title:r.next||'ネクストアクション（内容未記入）',co:r.name,due:due||TODAY,src:'ヨミシート（'+(r.phase||'')+(r.rank?'・'+r.rank+'ヨミ':'')+'）',memo:(r.media||'')+(r.gross!=null?' 粗利 '+yen(r.gross):''),done:!!done[id]});
-  });
+  // ヨミのネクストアクションは出さない。自動で出すのはお礼メール・掲載開始・掲載終了の連絡だけ（2026-12-08 担当者の指示）
   ((B.ops&&B.ops.items)||[]).forEach(function(r){
     if(r.owner&&me&&r.owner!==me)return;
     if(/^\d{4}-/.test(r.start)&&r.status!=='掲載終了'){var ds=daysBetween(TODAY,r.start);if(ds>=-1&&ds<=3){var id='ops:'+r.tab+':'+r.row+':start';out.push({id:id,auto:true,kind:'掲載開始の連絡',title:r.media+'の掲載開始',co:r.name,due:r.start<TODAY?TODAY:r.start,src:'受注管理シート（'+md2(r.start)+'〜'+md2(r.end)+'）',memo:'',op:r,done:!!done[id]})}}
@@ -1935,7 +1939,7 @@ function drawPet(st,mood){
   w.style.setProperty('--h',Math.round(size)+'px');
 }
 function rPet(){
-  setTimeout(zkSync,0);
+  setTimeout(zkSync,0);setTimeout(loadCareer,0);
   var p=petInfo();
   var stage=$('#pet-stage'),w=$('#pet-walker');
   if(!p){
@@ -2694,6 +2698,35 @@ function openAdd(){
 }
 if($('#add-fab'))$('#add-fab').onclick=openAdd;
 
+/* ---------- クリアチェッカー：入社後の累計・ひと月の最高記録（2026-12-08 担当者の依頼）。数字は getCareer（6時間ごとに集計） ---------- */
+var CLEAR_GOALS=[
+  {k:'apo',src:'total',t:'入社後の自アポ',fmt:function(n){return'累計'+n+'件突破'},steps:[10,30,50,100,200,300]},
+  {k:'apo',src:'best',t:'ひと月の自アポ',fmt:function(n){return'月'+n+'件'},steps:[5,10,15,20]},
+  {k:'meet',src:'best',t:'ひと月の商談',fmt:function(n){return'月'+n+'件実施'},steps:[5,10,20,30]},
+  {k:'meet',src:'total',t:'入社後の商談',fmt:function(n){return'累計'+n+'件'},steps:[50,100,300,500]},
+  {k:'calls',src:'total',t:'入社後の架電',fmt:function(n){return'累計'+n.toLocaleString()+'件'},steps:[1000,5000,10000,30000,50000]}
+];
+var CAREER_ST=null;
+function loadCareer(){
+  if(CAREER_ST==='loading')return;
+  if(CAREER_ST&&CAREER_ST.at&&Date.now()-CAREER_ST.at<30*60*1000){rClear();return}
+  CAREER_ST='loading';rClear();
+  call('getCareer').then(function(r){CAREER_ST={at:Date.now(),r:r};rClear()}).catch(function(e){CAREER_ST={at:0,r:{ok:false,error:errMsg(e)}};rClear()});
+}
+function rClear(){
+  var el=$('#clr-body');if(!el)return;
+  if(CAREER_ST==='loading'||!CAREER_ST){el.innerHTML='<p class="note">記録を集計しています…</p>';return}
+  var r=CAREER_ST.r||{},me=r.me;
+  if(!me){el.innerHTML='<p class="note">'+esc(r&&r.error?'記録を読めませんでした（'+r.error+'）':'あなたの記録が見つかりませんでした')+'</p>';return}
+  if(me.hire)$('#clr-note').textContent=me.hire.replace(/-/g,'/')+' 入社からの記録';
+  el.innerHTML=CLEAR_GOALS.map(function(g){
+    var v=(me[g.src]&&me[g.src][g.k])||0,next=g.steps.filter(function(x){return x>v})[0];
+    var ym=g.src==='best'?me.best[g.k+'Ym']:'';
+    return'<div class="clr"><div class="clr-h"><span>'+esc(g.t)+(ym?'<span class="note"> 最高 '+esc(ym.replace('-','年'))+'月</span>':'')+'</span><b>'+v.toLocaleString()+'件</b></div>'+
+      '<div class="clr-s">'+g.steps.map(function(x){return'<span class="'+(v>=x?'ok':x===next?'nx':'')+'">'+(v>=x?'✓ ':'')+esc(g.fmt(x))+'</span>'}).join('')+'</div>'+
+      (next?'<div class="note" style="margin-top:4px">次の「'+esc(g.fmt(next))+'」まであと'+(next-v).toLocaleString()+'件</div>':'<div class="note" style="margin-top:4px">すべてクリア</div>')+'</div>';
+  }).join('');
+}
 /* ---------- コレクション（図鑑）。説明文はすべてオリジナル ---------- */
 var ZK_STAGE=[
   ['たまご','ねむりの　たまご','まだ　ひとことも　しゃべらない。でも　中で　じっと　電話の　音を　聞いている。'],
