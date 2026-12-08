@@ -572,7 +572,8 @@ body[data-view="rank"] #apo-fab{display:none}
 .pets .ftag b{position:absolute;left:0;top:3px;transform:translateX(-50%);font-size:12px;font-weight:800;white-space:nowrap;background:rgba(255,255,255,.92);color:#3d1730;border-radius:999px;padding:1px 8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pets .ftag.me b{background:var(--pink);color:var(--on,#fff)}
 .pets .ftag.feed b{background:#ffc443;color:#3d1730}
-.tkbtn{display:flex;gap:8px;align-items:center;margin-top:8px}.btn.sm{min-height:36px;padding:6px 14px;font-size:13px}
+.tkbtn{display:flex;gap:8px;align-items:center;margin-top:8px}
+.tksteps{margin-top:8px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #d6e9f5}.tkst-h{font-size:12px;font-weight:700;color:#3a6b8a;margin-bottom:4px}.tkst{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;align-items:start;padding:4px 0;font-size:13px;line-height:1.5;cursor:pointer}.tkst input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--pink)}.tkst.ok span{color:#8a9aa8;text-decoration:line-through}.btn.sm{min-height:36px;padding:6px 14px;font-size:13px}
 #m-bo{font:inherit;font-size:14px;line-height:1.7;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical}
 .mkgen{display:flex;gap:8px;justify-content:center;padding:28px 0 8px}.mkgen span{width:12px;height:12px;border-radius:50%;background:var(--pink);animation:mkg .9s ease-in-out infinite}
 .mkgen span:nth-child(2){animation-delay:.15s}.mkgen span:nth-child(3){animation-delay:.3s}
@@ -1035,7 +1036,30 @@ function mailMeeting(t){
   var past=cs.filter(function(c){return new Date(c.start).getTime()<Date.now()});
   return past[0]||cs[0]||null;
 }
-function mailPrefetch(list){(list||[]).forEach(function(t){var c=mailMeeting(t);if(c&&c.memo&&!MEMO_CACHE[c.memo.id]){MEMO_CACHE[c.memo.id]='loading';call('getMemo',{id:c.memo.id}).then(function(r){MEMO_CACHE[c.memo.id]=r&&r.ok!==false?r:{ok:false}}).catch(function(){MEMO_CACHE[c.memo.id]={ok:false}})}})}
+function mailPrefetch(list){(list||[]).forEach(function(t){var c=mailMeeting(t);if(c&&c.memo&&!MEMO_CACHE[c.memo.id]){MEMO_CACHE[c.memo.id]='loading';call('getMemo',{id:c.memo.id}).then(function(r){MEMO_CACHE[c.memo.id]=r&&r.ok!==false?r:{ok:false};stepsRerender()}).catch(function(){MEMO_CACHE[c.memo.id]={ok:false};stepsRerender()})}})}
+/* Geminiメモの「次のステップ」を1行1項目のチェックにする（2026-12-08 担当者の依頼）。完了はタスクと同じ done に 'st:'+ハッシュで保存 */
+function memoSteps(c){
+  var r=c&&c.memo&&MEMO_CACHE[c.memo.id];if(!r||!r.sections)return null;
+  // メモには「次のステップ」がクイックメモと完全なメモの2回出る。クイックメモ側は後ろに案内文が続くので、[担当者] で始まる行を優先し、重複は1つに
+  var secs=r.sections.filter(function(x){return/次のステップ|next steps/i.test(x.head)});if(!secs.length)return[];
+  var clean=function(l){return l.trim().replace(/^[・\-*•☐□■◻︎]\s*/,'').replace(/^\[\s?\]\s*/,'').replace(/\\\[/g,'[').replace(/\\\]/g,']').trim()};
+  var all=[];secs.forEach(function(x){x.text.split(/\n/).forEach(function(l){l=clean(l);if(l.length>1&&all.indexOf(l)<0)all.push(l)})});
+  var tagged=all.filter(function(l){return/^\[[^\]]+\]/.test(l)});
+  if(tagged.length)return tagged;
+  var last=secs[secs.length-1].text.split(/\n/).map(clean).filter(function(l){return l.length>1});
+  return last.filter(function(l,i){return last.indexOf(l)===i});
+}
+function stepId(tid,txt){var h=5381,k=tid+'|'+txt;for(var i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))|0;return'st:'+(h>>>0).toString(36)}
+var _stepsT=0;function stepsRerender(){clearTimeout(_stepsT);_stepsT=setTimeout(function(){if($('#task-add'))rDeals()},300)}
+function stepsHtml(t){
+  var c=t.cal;if(!c||!c.memo)return null;
+  var st=MEMO_CACHE[c.memo.id];if(st==='loading'||!st)return'<div class="tksteps"><div class="tkst-h">次のステップ（Geminiメモを読み込み中…）</div></div>';
+  var steps=memoSteps(c);if(!steps)return'<div class="tksteps"><div class="tkst-h">Geminiメモを開けませんでした</div></div>';
+  if(!steps.length)return'<div class="tksteps"><div class="tkst-h">Geminiメモに「次のステップ」はありません</div></div>';
+  var done=(B.tasks&&B.tasks.done)||{},n=0;
+  var rows=steps.map(function(x){var id=stepId(t.id,x),ok=!!done[id];if(ok)n++;return'<label class="tkst'+(ok?' ok':'')+'"><input type="checkbox" data-tstep="'+esc(id)+'"'+(ok?' checked':'')+'><span>'+esc(x)+'</span></label>'}).join('');
+  return'<div class="tksteps"><div class="tkst-h">次のステップ '+n+'/'+steps.length+'</div>'+rows+'</div>';
+}
 function memoNext(c){
   var r=c&&c.memo&&MEMO_CACHE[c.memo.id];if(!r||!r.sections)return'';
   var sec=r.sections.filter(function(x){return/次のステップ|next steps/i.test(x.head)})[0];
@@ -1177,7 +1201,7 @@ function rTasks(f){
       return'<div class="cd tk '+ty[0]+'"><label class="tkc"><input type="checkbox" data-tdone="'+esc(t.id)+'" aria-label="終わった"></label><div class="tkb">'+
         '<div class="chips">'+(ty[1]?'<span class="chip cty">'+ty[1]+'</span>':'')+'<span class="chip '+(t.auto?'':'y')+'">'+esc(t.kind||'やること')+'</span>'+(t.due?'<span class="chip '+(late?'red':tod?'tdue':'')+'">'+(late?'期限切れ ':'')+esc(md(t.due))+'</span>':'')+'</div>'+
         '<div class="nm">'+esc(t.co||t.title)+'</div>'+(t.co&&t.title&&t.title!==t.kind?'<div class="mm">'+esc(t.title)+'</div>':'')+
-        (t.memo?'<div class="mm">'+esc(t.memo)+'</div>':'')+'<div class="note">'+esc(t.src)+'</div>'+
+        (function(){var sh=stepsHtml(t);return sh!==null?sh:(t.memo?'<div class="mm">'+esc(t.memo)+'</div>':'')})()+'<div class="note">'+esc(t.src)+'</div>'+
         '<div class="tkbtn"><button type="button" class="btn p sm" data-tmail="'+esc(t.id)+'">✉ メールを作る</button>'+(!t.auto?'<button type="button" class="cpy" data-tdel="'+esc(t.id)+'">消す</button>':'')+'</div></div></div>'}).join('')
       :empty('残っているやることはありません','商談や振り返りが終わると、お礼メールが自動で入ります'))+
     (doneN?'<p class="note" style="text-align:center;margin-top:8px">終わったもの '+doneN+'件（30日で消えます）</p>':'');
@@ -2292,6 +2316,7 @@ document.body.addEventListener('click',function(e){
   if((t=e.target.closest('[data-copytel]'))){var bt=t;copyText(bt.dataset.copytel).then(function(){bt.textContent='コピーしました';bt.classList.add('ok');setTimeout(function(){bt.textContent='コピー';bt.classList.remove('ok')},1500)},function(){bt.textContent='コピーできませんでした'});return}
   if(e.target.closest('.dtel a'))return;
   if((t=e.target.closest('[data-tdone]'))){var id=t.dataset.tdone;t.disabled=true;var card=t.closest('.tk');if(card)card.classList.add('fading');taskOp('done',{id:id}).then(function(ok){if(ok)toast('お疲れさまでした',{action:'元に戻す',fn:function(){taskOp('undo',{id:id})}});else{t.disabled=false;t.checked=false;if(card)card.classList.remove('fading')}});return}
+  if((t=e.target.closest('[data-tstep]'))){var sid=t.dataset.tstep,on=t.checked;t.disabled=true;taskOp(on?'done':'undo',{id:sid}).then(function(ok){if(!ok){t.disabled=false;t.checked=!on}});return}
   if((t=e.target.closest('[data-tmail]'))){var tk=taskList().filter(function(x){return x.id===t.dataset.tmail})[0];if(tk)openMail(tk);return}
   if((t=e.target.closest('[data-tdel]'))){if(confirm('このやることを消しますか？'))taskOp('delete',{id:t.dataset.tdel},'消しました');return}
   if((t=e.target.closest('[data-d]'))){openD(t.dataset.d);return}
